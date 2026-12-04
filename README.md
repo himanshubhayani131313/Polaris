@@ -25,7 +25,7 @@ The solution file is `Car.slnx`.
 src/Car.Domain            workflow, file rules, entities. No ASP.NET and no EF
 src/Car.Application       use-case contracts and DTOs
 src/Car.Infrastructure    EF Core, SQL Server, file store, email/Teams stand-ins, seed
-src/Car.Api               HTTP, cookie sign-in, OpenAPI, health
+src/Car.Api               HTTP, JWT sign-in, OpenAPI, health
 web/                      Angular 20
 tests/Car.Domain.Tests    workflow and file-rule tests
 data/car-seed.csv         the 20 synthetic snapshots
@@ -88,19 +88,20 @@ One sign-in method is implemented: **local email and password**. Google and pers
 | Concern | How it is done |
 |---|---|
 | Password storage | ASP.NET Core `PasswordHasher` (salted adaptive hash). The plain password is never stored |
-| Session | Cookie `Car.Auth`. HttpOnly, SameSite=Lax, Secure when the request is HTTPS. Sliding expiry, 8 hours |
-| Where the user comes from | The cookie principal. Never from a user id in the JSON body |
-| Sign-in routes | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`. These are **outside** `/api/*` |
+| Session | Signed JWT, HS256, 8 hour expiry. The browser sends `Authorization: Bearer` on each call |
+| Where the user comes from | Claims in the validated token (`sub`, name, email, roles). Never from a user id in the JSON body |
+| Sign-in routes | `POST /auth/login` returns the token, `POST /auth/logout` is local, `GET /auth/me`. These are **outside** `/api/*` |
 | Lockout | 5 failed attempts lock that email for 5 minutes |
-| CSRF | State-changing calls other than login must send header `X-Requested-With`. The Angular interceptor adds it. The cookie is not readable by script |
+| CSRF | State-changing calls other than login must send header `X-Requested-With`. The Angular interceptor adds it. The token is not a cookie, so another site cannot attach it |
 | Anonymous API | Fallback policy requires an authenticated user. `/health`, `/health/ready`, and OpenAPI are the explicit anonymous exceptions |
-| No role | `ApiRoleGate` returns 403 for any `/api/*` request whose principal has none of the three CAR roles |
-| API clients | A missing cookie returns **401**, not an HTML redirect |
+| No role | `ApiRoleGate` returns 403 for any `/api/*` request whose token has none of the three CAR roles |
+| API clients | A missing or invalid token returns **401**, not an HTML redirect |
 
-The demo password is set only in user-secrets:
+The demo password and the JWT signing key are set only in user-secrets:
 
 ```powershell
 dotnet user-secrets set "Seed:DemoPassword" "<password from the team lead>" --project src/Car.Api
+dotnet user-secrets set "Jwt:SigningKey" "<at least 32 random characters>" --project src/Car.Api
 ```
 
 Demo accounts:
@@ -216,7 +217,7 @@ C# contracts are in `src/Car.Application/Cars/CarDtos.cs`. The UI does not inven
 
 ## 11. User interface
 
-Angular talks only to the API. During development the dev server proxies `/api`, `/auth`, `/health`, and `/openapi` to `http://localhost:5252`, so the browser stays on one origin and the cookie is sent.
+Angular talks only to the API. During development the dev server proxies `/api`, `/auth`, `/health`, and `/openapi` to `http://localhost:5252`. The browser keeps the JWT in session storage and sends it as `Authorization: Bearer`.
 
 Pages: sign-in, dashboard, CAR list, new CAR, CAR detail (fields, the next allowed step, attachments, history).
 
@@ -247,6 +248,7 @@ Prerequisites already on this machine: .NET SDK (projects target `net10.0`), Nod
 cd "D:\HCL Hackathon"
 dotnet ef database update --project src/Car.Infrastructure --startup-project src/Car.Api
 dotnet user-secrets set "Seed:DemoPassword" "<password from the team lead>" --project src/Car.Api
+dotnet user-secrets set "Jwt:SigningKey" "<at least 32 random characters>" --project src/Car.Api
 dotnet run --project src/Car.Api --launch-profile http
 ```
 

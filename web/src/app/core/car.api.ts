@@ -111,8 +111,9 @@ export interface CarListParams {
   severity?: string;
   plant?: string;
   ownerId?: string;
-  overdue?: boolean;
-  sort?: string;
+        overdue?: boolean;
+        search?: string;
+        sort?: string;
   page?: number;
 }
 
@@ -127,6 +128,7 @@ export class CarApi {
     if (query.plant) params = params.set('plant', query.plant);
     if (query.ownerId) params = params.set('ownerId', query.ownerId);
     if (query.overdue) params = params.set('overdue', 'true');
+    if (query.search) params = params.set('search', query.search);
     if (query.sort) params = params.set('sort', query.sort);
     return this.http.get<PagedCars>('/api/v1/cars', { params });
   }
@@ -160,6 +162,10 @@ export class CarApi {
     },
   ): Observable<CarDetail> {
     return this.http.post<CarDetail>(`/api/v1/cars/${id}/transitions`, body);
+  }
+
+  comment(id: string, comment: string): Observable<CarDetail> {
+    return this.http.post<CarDetail>(`/api/v1/cars/${id}/comments`, { comment });
   }
 
   reassign(id: string, ownerId: string, rowVersion: string): Observable<CarDetail> {

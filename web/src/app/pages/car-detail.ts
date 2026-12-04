@@ -116,6 +116,7 @@ export class CarDetailPage {
   readonly plan = signal('');
   readonly notes = signal('');
   readonly comment = signal('');
+  readonly note = signal('');
   readonly nextOwner = signal('');
 
   readonly allowed = () => hasRole(this.auth.user());
@@ -172,6 +173,19 @@ export class CarDetailPage {
         },
         error: (error) => this.fail(car.id, error),
       });
+  }
+
+  addComment(): void {
+    const car = this.car();
+    const text = this.note().trim();
+    if (!car || !text) return;
+    this.api.comment(car.id, text).subscribe({
+      next: (next) => {
+        this.note.set('');
+        this.apply(next, '');
+      },
+      error: (error) => this.message.set(apiError(error)),
+    });
   }
 
   reassign(): void {

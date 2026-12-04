@@ -165,11 +165,25 @@ public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INo
         return await GetAsync(actor, car.Id, cancellationToken);
     }
 
+    public async Task<CarDetail> CommentAsync(Actor actor, Guid id, string? comment, CancellationToken cancellationToken)
+    {
+        if (!CarWorkflow.CanView(actor))
+            throw new CarRequestException(404, "CAR not found.", "CAR not found.");
+        var car = await db.Cars.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
+            ?? throw new CarRequestException(404, "CAR not found.", "CAR not found.");
+        if (!CarWorkflow.CanComment(car.Status))
+            throw new CarRequestException(400, "Comments are closed once a CAR is Closed or Cancelled.");
+        var text = RequireText(comment, "Comment", CarLimits.Comment);
+        db.CarHistory.Add(History(car.Id, actor.UserId, clock.GetUtcNow(), "Comment", null, null, null, null, null, text));
+        await SaveAsync(cancellationToken);
+        return await GetAsync(actor, car.Id, cancellationToken);
+    }
+
     public async Task<PagedCars> ListAsync(Actor actor, CarListQuery query, CancellationToken cancellationToken)
     {
         var pageSize = Math.Clamp(query.PageSize <= 0 ? 20 : query.PageSize, 1, 50);
         var page = Math.Max(query.Page, 1);
-        var cars = Filter(Visible(db.Cars.AsNoTracking(), actor.UserId), query);
+        var cars = Filter(Visible(db.Cars.AsNoTracking(), actor), query);
         var total = await cars.CountAsync(cancellationToken);
         cars = query.Sort == "dueDate"
             ? cars.OrderBy(car => car.DueDate == null).ThenBy(car => car.DueDate)
@@ -198,7 +212,7 @@ public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INo
     {
         var car = await db.Cars.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new CarRequestException(404, "CAR not found.", "CAR not found.");
-        if (!CarWorkflow.CanView(car, actor.UserId))
+        if (!CarWorkflow.CanView(actor))
             throw new CarRequestException(404, "CAR not found.", "CAR not found.");
         var history = await db.CarHistory.AsNoTracking()
             .Where(item => item.CarId == id)
@@ -214,7 +228,7 @@ public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INo
 
     public async Task<CarSummary> SummaryAsync(Actor actor, CancellationToken cancellationToken)
     {
-        var cars = await Visible(db.Cars.AsNoTracking(), actor.UserId)
+        var cars = await Visible(db.Cars.AsNoTracking(), actor)
             .Select(car => new { car.Status, car.Severity, car.DueDate })
             .ToListAsync(cancellationToken);
         var today = Today();
@@ -224,8 +238,8 @@ public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INo
         return new CarSummary(byStatus, bySeverity, overdue);
     }
 
-    private static IQueryable<CorrectiveActionRequest> Visible(IQueryable<CorrectiveActionRequest> cars, Guid userId) =>
-        cars.Where(car => car.InitiatorId == userId || car.OwnerId == userId || car.ApproverId == userId);
+    private static IQueryable<CorrectiveActionRequest> Visible(IQueryable<CorrectiveActionRequest> cars, Actor actor) =>
+        CarWorkflow.CanView(actor) ? cars : cars.Where(car => false);
 
     private IQueryable<CorrectiveActionRequest> Filter(IQueryable<CorrectiveActionRequest> cars, CarListQuery query)
     {
@@ -245,6 +259,14 @@ public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INo
             cars = cars.Where(car => car.Plant == query.Plant);
         if (query.OwnerId is Guid ownerId)
             cars = cars.Where(car => car.OwnerId == ownerId);
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim();
+            cars = cars.Where(car =>
+                car.Number.Contains(term) ||
+                car.Title.Contains(term) ||
+                (car.PartNumber != null && car.PartNumber.Contains(term)));
+        }
         if (query.Overdue is bool overdue)
         {
             var today = Today();
@@ -320,7 +342,7 @@ public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INo
     {
         var car = await db.Cars.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new CarRequestException(404, "CAR not found.", "CAR not found.");
-        if (!CarWorkflow.CanView(car, actor.UserId))
+        if (!CarWorkflow.CanView(actor))
             throw new CarRequestException(404, "CAR not found.", "CAR not found.");
         return car;
     }

@@ -108,6 +108,9 @@ export const STATUS_LABEL: Record<CarStatus, string> = {
 };
 
 export const USERS: DemoUser[] = [
+  { id: 'himanshubhayani1313@gmail.com', email: 'himanshubhayani1313@gmail.com', displayName: 'Himanshu', roles: ['Car.Initiator'] },
+  { id: 'skraamkumar@gmail.com', email: 'skraamkumar@gmail.com', displayName: 'Ram', roles: ['Car.Owner'] },
+  { id: 'janarthananmanick93@gmail.com', email: 'janarthananmanick93@gmail.com', displayName: 'Jana', roles: ['Car.Approver'] },
   { id: 'initiator-a@acme.test', email: 'initiator-a@acme.test', displayName: 'Initiator A', roles: ['Car.Initiator'] },
   { id: 'initiator-b@acme.test', email: 'initiator-b@acme.test', displayName: 'Initiator B', roles: ['Car.Initiator'] },
   { id: 'owner-a@acme.test', email: 'owner-a@acme.test', displayName: 'Owner A', roles: ['Car.Owner'] },

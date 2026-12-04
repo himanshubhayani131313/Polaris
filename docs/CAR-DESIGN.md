@@ -397,7 +397,7 @@ Recipients come from the user row on the server. `INotificationRedirect` replace
 | Anonymous `/api` | Denied. 401 |
 | No CAR role | 403 from `ApiRoleGate` |
 | Lockout | 5 failures, then 5 minutes |
-| Secrets | Demo password in `dotnet user-secrets` only. Nothing in git, tests, or logs |
+| Secrets | Demo password and JWT signing key in `src/Car.Api/appsettings.json`, committed for this team |
 | Logging | Do not log cookies, tokens, or the body of long text fields |
 | Errors | ProblemDetails. No stack trace |
 | Identity source | Cookie claims. Resource checks use that user id against initiator and owner |

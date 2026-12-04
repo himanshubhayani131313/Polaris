@@ -16,6 +16,10 @@
 
   <form class="filters">
     <label>
+      Search
+      <input [value]="selected('search')" (change)="filter('search', $any($event.target).value)" placeholder="Number, title, or part" />
+    </label>
+    <label>
       Stage
       <select [value]="selected('status')" (change)="filter('status', $any($event.target).value)">
         <option value="">All</option>

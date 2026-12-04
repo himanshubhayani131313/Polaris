@@ -16,6 +16,7 @@ public sealed class CarsController(ICarService cars) : ControllerBase
         [FromQuery] string? plant,
         [FromQuery] Guid? ownerId,
         [FromQuery] bool? overdue,
+        [FromQuery] string? search,
         [FromQuery] string? sort,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
@@ -23,7 +24,7 @@ public sealed class CarsController(ICarService cars) : ControllerBase
     {
         try
         {
-            return await cars.ListAsync(CurrentActor(), new CarListQuery(status, severity, plant, ownerId, overdue, sort, page, pageSize), cancellationToken);
+            return await cars.ListAsync(CurrentActor(), new CarListQuery(status, severity, plant, ownerId, overdue, search, sort, page, pageSize), cancellationToken);
         }
         catch (CarRequestException ex)
         {
@@ -81,6 +82,19 @@ public sealed class CarsController(ICarService cars) : ControllerBase
         try
         {
             return await cars.TransitionAsync(CurrentActor(), id, request, cancellationToken);
+        }
+        catch (CarRequestException ex)
+        {
+            return Fail(ex);
+        }
+    }
+
+    [HttpPost("{id:guid}/comments")]
+    public async Task<ActionResult<CarDetail>> Comment(Guid id, [FromBody] AddCommentRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await cars.CommentAsync(CurrentActor(), id, request.Comment, cancellationToken);
         }
         catch (CarRequestException ex)
         {

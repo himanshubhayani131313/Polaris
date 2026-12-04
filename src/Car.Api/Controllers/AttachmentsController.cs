@@ -145,7 +145,12 @@ public sealed class AttachmentsController(CarDbContext db, IAttachmentStore stor
     private async Task<CorrectiveActionRequest?> FindVisibleAsync(Guid carId, CancellationToken cancellationToken)
     {
         var car = await db.Cars.AsNoTracking().SingleOrDefaultAsync(item => item.Id == carId, cancellationToken);
-        return car is not null && CarWorkflow.CanView(car, UserId()) ? car : null;
+        var actor = new Actor(
+            UserId(),
+            User.IsInRole(CarRoles.Initiator),
+            User.IsInRole(CarRoles.Owner),
+            User.IsInRole(CarRoles.Approver));
+        return car is not null && CarWorkflow.CanView(actor) ? car : null;
     }
 
     private bool CanAdd(CorrectiveActionRequest car, Guid userId) =>

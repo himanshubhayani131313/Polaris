@@ -40,6 +40,8 @@ public sealed record TransitionCarRequest(
 
 public sealed record ReassignOwnerRequest(Guid OwnerId, string RowVersion);
 
+public sealed record AddCommentRequest(string? Comment);
+
 public sealed record CarListItem(
     Guid Id,
     string Number,

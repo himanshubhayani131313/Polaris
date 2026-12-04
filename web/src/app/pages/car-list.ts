@@ -115,6 +115,7 @@ export class CarListPage {
         plant: params?.get('plant') ?? '',
         ownerId: params?.get('ownerId') ?? '',
         overdue: params?.get('overdue') === 'yes',
+        search: params?.get('search') ?? '',
         sort: params?.get('sort') === 'dueDate' ? 'dueDate' : 'createdAt',
         page,
       })

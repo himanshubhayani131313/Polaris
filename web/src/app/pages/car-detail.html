@@ -206,6 +206,21 @@
   </section>
 
   <section class="panel">
+    <h2>Comment</h2>
+    @if (item.status === 'Closed' || item.status === 'Cancelled') {
+      <p>Comments are closed on a finished CAR.</p>
+    } @else {
+      <form class="reassign" (submit)="$event.preventDefault(); addComment()">
+        <label>
+          Add a comment
+          <textarea [value]="note()" (input)="note.set($any($event.target).value)" rows="2"></textarea>
+        </label>
+        <button type="submit">Add comment</button>
+      </form>
+    }
+  </section>
+
+  <section class="panel">
     <h2>History</h2>
     <ol class="history">
       @for (row of item.history; track $index) {

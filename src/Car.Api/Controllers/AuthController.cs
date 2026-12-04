@@ -2,8 +2,6 @@ using System.Security.Claims;
 using Car.Api.Security;
 using Car.Domain.Identity;
 using Car.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -13,11 +11,11 @@ namespace Car.Api.Controllers;
 
 [ApiController]
 [Route("auth")]
-public sealed class AuthController(CarDbContext db, LoginThrottle throttle, TimeProvider clock) : ControllerBase
+public sealed class AuthController(CarDbContext db, LoginThrottle throttle, JwtTokenIssuer tokens, TimeProvider clock) : ControllerBase
 {
     [AllowAnonymous]
     [HttpPost("login")]
-    public async Task<ActionResult<CurrentUserResponse>> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         var email = (request.Email ?? "").Trim();
         if (throttle.IsLocked(email, clock.GetUtcNow(), out var remaining))
@@ -32,26 +30,14 @@ public sealed class AuthController(CarDbContext db, LoginThrottle throttle, Time
         }
 
         throttle.Reset(email);
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Email, user.Email),
-            new(ClaimTypes.Name, user.DisplayName)
-        };
-        claims.AddRange(user.Roles.Select(role => new Claim(ClaimTypes.Role, role.Role)));
-        await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));
-        return CurrentUser(user.Id, user.DisplayName, user.Email, user.Roles.Select(x => x.Role).ToArray());
+        var roles = user.Roles.Select(x => x.Role).ToArray();
+        var token = tokens.Create(user.Id, user.Email, user.DisplayName, roles);
+        return new LoginResponse(user.Id, user.DisplayName, user.Email, roles, token);
     }
 
-    [Authorize]
+    [AllowAnonymous]
     [HttpPost("logout")]
-    public async Task<IActionResult> Logout()
-    {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        return NoContent();
-    }
+    public IActionResult Logout() => NoContent();
 
     [Authorize]
     [HttpGet("me")]
@@ -73,3 +59,4 @@ public sealed class AuthController(CarDbContext db, LoginThrottle throttle, Time
 
 public sealed record LoginRequest(string? Email, string? Password);
 public sealed record CurrentUserResponse(Guid Id, string DisplayName, string Email, IReadOnlyList<string> Roles);
+public sealed record LoginResponse(Guid Id, string DisplayName, string Email, IReadOnlyList<string> Roles, string AccessToken);

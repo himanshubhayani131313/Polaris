@@ -63,7 +63,7 @@ export class LoginPage {
   readonly roleLabel = roleLabel;
   readonly demoPassword = DEMO_PASSWORD;
   readonly error = signal('');
-  email = 'initiator-a@acme.test';
+  email = 'himanshubhayani1313@gmail.com';
   password = DEMO_PASSWORD;
 
   submit(): void {

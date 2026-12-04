@@ -11,6 +11,9 @@ public static class DemoUsers
 {
     public static readonly (string Email, string Name, string? Role)[] All =
     [
+        ("himanshubhayani1313@gmail.com", "Himanshu", CarRoles.Initiator),
+        ("skraamkumar@gmail.com", "Ram", CarRoles.Owner),
+        ("janarthananmanick93@gmail.com", "Jana", CarRoles.Approver),
         ("initiator-a@acme.test", "Initiator A", CarRoles.Initiator),
         ("initiator-b@acme.test", "Initiator B", CarRoles.Initiator),
         ("owner-a@acme.test", "Owner A", CarRoles.Owner),
@@ -32,11 +35,15 @@ public static class DemoUserSeeder
             return;
         }
 
-        if (await db.Users.AnyAsync(cancellationToken))
+        var hasher = new PasswordHasher<AppUser>();
+        var existing = await db.Users.Select(user => user.Email).ToListAsync(cancellationToken);
+        var missing = DemoUsers.All
+            .Where(user => !existing.Contains(user.Email, StringComparer.OrdinalIgnoreCase))
+            .ToArray();
+        if (missing.Length == 0)
             return;
 
-        var hasher = new PasswordHasher<AppUser>();
-        foreach (var (email, name, role) in DemoUsers.All)
+        foreach (var (email, name, role) in missing)
         {
             var user = new AppUser
             {
@@ -51,6 +58,6 @@ public static class DemoUserSeeder
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Seeded {Count} demo users.", DemoUsers.All.Length);
+        logger.LogInformation("Seeded {Count} demo users.", missing.Length);
     }
 }

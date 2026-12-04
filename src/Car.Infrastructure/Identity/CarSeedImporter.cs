@@ -62,7 +62,7 @@ public static class CarSeedImporter
                     : DateTimeOffset.Parse(row[18], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
             };
             db.Cars.Add(car);
-            db.CarHistory.Add(Entry(car.Id, initiatorId, createdAt, "Created", null, null, null));
+            db.CarHistory.Add(Entry(car.Id, initiatorId, createdAt, "SeedImport", null, null, null));
             if (status == CarStatus.Cancelled && !string.IsNullOrWhiteSpace(row[19]) && Lookup(users, row[10]) is Guid approverId)
                 db.CarHistory.Add(Entry(car.Id, approverId, createdAt, "Cancelled", null, CarStatus.Cancelled.ToString(), row[19]));
         }

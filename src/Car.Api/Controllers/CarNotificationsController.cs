@@ -15,7 +15,12 @@ public sealed class CarNotificationsController(CarDbContext db) : ControllerBase
     {
         var car = await db.Cars.AsNoTracking().SingleOrDefaultAsync(item => item.Id == carId, cancellationToken);
         var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        if (car is null || !CarWorkflow.CanView(car, userId))
+        var actor = new Actor(
+            userId,
+            User.IsInRole(CarRoles.Initiator),
+            User.IsInRole(CarRoles.Owner),
+            User.IsInRole(CarRoles.Approver));
+        if (car is null || !CarWorkflow.CanView(actor))
             return Problem(title: "CAR not found.", detail: "CAR not found.", statusCode: StatusCodes.Status404NotFound);
 
         var rows = await db.NotificationOutbox.AsNoTracking()

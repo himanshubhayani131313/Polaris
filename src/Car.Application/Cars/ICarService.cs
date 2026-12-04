@@ -11,6 +11,7 @@ public interface ICarService
     Task<PagedCars> ListAsync(Actor actor, CarListQuery query, CancellationToken cancellationToken);
     Task<CarDetail> GetAsync(Actor actor, Guid id, CancellationToken cancellationToken);
     Task<CarSummary> SummaryAsync(Actor actor, CancellationToken cancellationToken);
+    Task<CarDetail> CommentAsync(Actor actor, Guid id, string? comment, CancellationToken cancellationToken);
 }
 
 public sealed record CarListQuery(
@@ -19,6 +20,7 @@ public sealed record CarListQuery(
     string? Plant,
     Guid? OwnerId,
     bool? Overdue,
+    string? Search,
     string? Sort,
     int Page,
     int PageSize);

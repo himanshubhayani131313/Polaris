@@ -5,6 +5,7 @@
 
 # dotenv files
 .env
+web/src/app/core/demo-password.ts
 
 # User-specific files
 *.rsuser

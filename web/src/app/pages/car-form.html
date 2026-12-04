@@ -27,8 +27,8 @@
     Source
     <select [(ngModel)]="source" name="source">
       <option value="">Select</option>
-      @for (source of sources; track source) {
-        <option [value]="source">{{ source }}</option>
+      @for (source of sources; track source.value) {
+        <option [value]="source.value">{{ source.label }}</option>
       }
     </select>
   </label>
@@ -66,7 +66,7 @@
     Owner
     <select [(ngModel)]="ownerId" name="ownerId">
       <option value="">Select</option>
-      @for (owner of owners; track owner.id) {
+      @for (owner of owners(); track owner.id) {
         <option [value]="owner.id">{{ owner.displayName }}</option>
       }
     </select>
@@ -75,7 +75,7 @@
     Approver
     <select [(ngModel)]="approverId" name="approverId">
       <option value="">Select</option>
-      @for (approver of approvers; track approver.id) {
+      @for (approver of approvers(); track approver.id) {
         <option [value]="approver.id">{{ approver.displayName }}</option>
       }
     </select>

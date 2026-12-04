@@ -22,6 +22,9 @@ public sealed record TransitionDecision(bool Allowed, string? Reason)
 
 public static class CarWorkflow
 {
+    public static bool CanView(CorrectiveActionRequest car, Guid userId) =>
+        car.InitiatorId == userId || car.OwnerId == userId || car.ApproverId == userId;
+
     public static bool IsFinal(CarStatus status) =>
         status is CarStatus.Closed or CarStatus.Cancelled;
 

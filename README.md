@@ -52,7 +52,7 @@ dotnet ef database update --project src/Car.Infrastructure --startup-project src
 
 | Role | Who they are | What they can do |
 |---|---|---|
-| `Car.Initiator` | Quality engineer | Create a draft, edit that draft, open it, view every CAR |
+| `Car.Initiator` | Quality engineer | Create a draft, edit that draft, open it, and view CARs they raised |
 | `Car.Owner` | Engineer or supervisor assigned to **this** CAR | Everything an initiator can do, plus containment, root cause, and corrective action **on CARs assigned to them** |
 | `Car.Approver` | Quality manager | Everything an owner can do, plus close, reject, cancel, and reassign the owner |
 | Signed-in, no role | — | 403 on `/api/*` |

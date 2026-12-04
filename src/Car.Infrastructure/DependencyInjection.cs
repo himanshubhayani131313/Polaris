@@ -1,5 +1,7 @@
 using Car.Application.Abstractions;
+using Car.Application.Cars;
 using Car.Infrastructure.Attachments;
+using Car.Infrastructure.Cars;
 using Car.Infrastructure.Identity;
 using Car.Infrastructure.Notifications;
 using Car.Infrastructure.Persistence;
@@ -19,6 +21,8 @@ public static class DependencyInjection
         services.AddDbContext<CarDbContext>(options => options.UseSqlServer(connectionString));
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<ICarNumberAllocator, CarNumberAllocator>();
+        services.AddScoped<ICarService, CarService>();
+        services.AddSingleton<CarIdempotencyStore>();
 
         var root = configuration["Attachments:RootPath"];
         if (string.IsNullOrWhiteSpace(root))

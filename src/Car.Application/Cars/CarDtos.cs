@@ -50,6 +50,8 @@ public sealed record CarListItem(
     string? PartNumber,
     Guid? OwnerId,
     string? OwnerName,
+    Guid? ApproverId,
+    string? ApproverName,
     DateOnly? DueDate,
     bool Overdue);
 

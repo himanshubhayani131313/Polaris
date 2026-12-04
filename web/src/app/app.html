@@ -5,13 +5,13 @@
     <a routerLink="/cars">CARs</a>
     <a routerLink="/cars" [queryParams]="{ new: '1' }">New CAR</a>
     <span class="who">
-      <select [value]="user.email" (change)="switchPerson($any($event.target).value)">
+      <select [ngModel]="user.email" (ngModelChange)="switchPerson($event)">
         @for (person of people; track person.id) {
           <option [value]="person.email">{{ person.displayName }} · {{ roleLabel(person.roles) }}</option>
         }
       </select>
     </span>
-    <button type="button" class="ghost" (click)="reset()">Reset sample</button>
+    <button type="button" class="ghost" (click)="refresh()">Refresh</button>
     <button type="button" class="ghost" (click)="logout()">Sign out</button>
   </header>
 }

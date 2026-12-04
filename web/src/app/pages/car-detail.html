@@ -22,7 +22,7 @@
       <p class="meta-line">
         <span class="badge">{{ labels[item.status] }}</span>
         <span class="badge">{{ item.severity }}</span>
-        @if (isOverdue(item)) { <span class="badge warn">Overdue</span> }
+        @if (item.overdue) { <span class="badge warn">Overdue</span> }
       </p>
     </div>
   </header>
@@ -32,11 +32,11 @@
     <div><dt>Plant</dt><dd>{{ item.plant }}</dd></div>
     <div><dt>Line</dt><dd>{{ item.line || '—' }}</dd></div>
     <div><dt>Part</dt><dd>{{ item.partNumber || '—' }}</dd></div>
-    <div><dt>Source</dt><dd>{{ item.source }}</dd></div>
+    <div><dt>Source</dt><dd>{{ sourceLabel(item.source) }}</dd></div>
     <div><dt>Due</dt><dd>{{ item.dueDate ? (item.dueDate | date: 'd MMM y') : '—' }}</dd></div>
-    <div><dt>Raised by</dt><dd>{{ personName(item.initiatorId) }}</dd></div>
-    <div><dt>Owner</dt><dd>{{ personName(item.ownerId) }}</dd></div>
-    <div><dt>Approver</dt><dd>{{ personName(item.approverId) }}</dd></div>
+    <div><dt>Raised by</dt><dd>{{ item.initiatorName || '—' }}</dd></div>
+    <div><dt>Owner</dt><dd>{{ item.ownerName || '—' }}</dd></div>
+    <div><dt>Approver</dt><dd>{{ item.approverName || '—' }}</dd></div>
   </dl>
 
   <p class="description">{{ item.description }}</p>
@@ -52,7 +52,7 @@
     } @else if (item.status === 'Cancelled') {
       <p>An approver stopped this CAR. It cannot be reopened.</p>
     } @else if (!actions().length) {
-      <p>You can read this CAR. The next step belongs to {{ item.status === 'Verification' ? personName(item.approverId) : personName(item.ownerId) }}.</p>
+      <p>You can read this CAR. The next step belongs to {{ item.status === 'Verification' ? (item.approverName || 'the approver') : (item.ownerName || 'the owner') }}.</p>
     }
 
     @if (has('open')) {
@@ -61,7 +61,7 @@
         <label class="span-2">Description <textarea [(ngModel)]="description" name="description" rows="3"></textarea></label>
         <label>Source
           <select [(ngModel)]="source" name="source">
-            @for (item of sources; track item) { <option [value]="item">{{ item }}</option> }
+            @for (item of sources; track item.value) { <option [value]="item.value">{{ item.label }}</option> }
           </select>
         </label>
         <label>Severity
@@ -80,13 +80,13 @@
         <label>Owner
           <select [(ngModel)]="ownerId" name="ownerId">
             <option value="">Select</option>
-            @for (owner of owners; track owner.id) { <option [value]="owner.id">{{ owner.displayName }}</option> }
+            @for (owner of owners(); track owner.id) { <option [value]="owner.id">{{ owner.displayName }}</option> }
           </select>
         </label>
         <label>Approver
           <select [(ngModel)]="approverId" name="approverId">
             <option value="">Select</option>
-            @for (approver of approvers; track approver.id) { <option [value]="approver.id">{{ approver.displayName }}</option> }
+            @for (approver of approvers(); track approver.id) { <option [value]="approver.id">{{ approver.displayName }}</option> }
           </select>
         </label>
       </form>
@@ -142,7 +142,7 @@
           Change owner
           <select [value]="nextOwner()" (change)="nextOwner.set($any($event.target).value)">
             <option value="">Select</option>
-            @for (owner of owners; track owner.id) {
+            @for (owner of owners(); track owner.id) {
               <option [value]="owner.id">{{ owner.displayName }}</option>
             }
           </select>
@@ -177,11 +177,28 @@
         @for (file of files(); track file.id) {
           <li>
             <span>{{ file.fileName }}</span>
-            <span>{{ size(file.sizeBytes) }} · {{ personName(file.uploadedBy) }} · {{ file.uploadedAt | date: 'd MMM y, HH:mm' }}</span>
-            <button type="button" (click)="download(file.fileName)">Download</button>
+            <span>{{ size(file.sizeBytes) }} · {{ file.uploadedByName }} · {{ file.uploadedAt | date: 'd MMM y, HH:mm' }}</span>
+            <button type="button" (click)="download(file)">Download</button>
             @if (item.status !== 'Closed' && item.status !== 'Cancelled') {
               <button type="button" (click)="removeFile(file.id)">Remove</button>
             }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="panel">
+    <h2>Notifications</h2>
+    @if (!notices().length) {
+      <p>None yet. Opening, rejecting, closing, or cancelling this CAR queues one for each person involved.</p>
+    } @else {
+      <ul class="files">
+        @for (note of notices(); track note.id) {
+          <li>
+            <span>{{ note.eventType }}</span>
+            <span>{{ note.channel }} · {{ note.recipient }}</span>
+            <span>{{ note.sentAt ? 'Sent' : 'Queued' }} · {{ note.createdAt | date: 'd MMM y, HH:mm' }}</span>
           </li>
         }
       </ul>
@@ -194,17 +211,19 @@
       @for (row of item.history; track $index) {
         <li>
           <strong>{{ row.action }}</strong>
-          <span>{{ row.detail }}</span>
-          <span>{{ personName(row.userId) }} · {{ row.at | date: 'd MMM y, HH:mm' }}</span>
+          <span>{{ historyDetail(row) }}</span>
+          <span>{{ row.userName }} · {{ row.timestamp | date: 'd MMM y, HH:mm' }}</span>
           @if (row.comment) { <span class="comment">{{ row.comment }}</span> }
         </li>
       }
     </ol>
   </section>
+} @else if (loading()) {
+  <p>Loading this CAR.</p>
 } @else {
   <section class="blocked">
     <h1>CAR not found</h1>
-    <p>That number is not in the sample.</p>
+    <p>{{ message() || 'That CAR is not in the plant records.' }}</p>
     <a routerLink="/cars">Back to the list</a>
   </section>
 }

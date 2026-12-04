@@ -7,7 +7,7 @@
   <header class="page-head">
     <div>
       <h1>CARs</h1>
-      <p>{{ result().total }} in this view. Sample plant data, held in this browser.</p>
+      <p>{{ result().total }} in this view.</p>
     </div>
     @if (canCreate()) {
       <button type="button" class="button" (click)="openNew()">New CAR</button>
@@ -46,7 +46,7 @@
       Owner
       <select [value]="selected('ownerId')" (change)="filter('ownerId', $any($event.target).value)">
         <option value="">All</option>
-        @for (owner of owners; track owner.id) {
+        @for (owner of owners(); track owner.id) {
           <option [value]="owner.id">{{ owner.displayName }}</option>
         }
       </select>
@@ -60,12 +60,16 @@
     </label>
     <label>
       Sort
-      <select [value]="selected('sort') || 'dueDate'" (change)="filter('sort', $any($event.target).value)">
-        <option value="dueDate">Due date</option>
+      <select [value]="selected('sort') || 'createdAt'" (change)="filter('sort', $any($event.target).value)">
         <option value="createdAt">Created date</option>
+        <option value="dueDate">Due date</option>
       </select>
     </label>
   </form>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
 
   <div class="table-wrap">
     <table>
@@ -77,6 +81,7 @@
           <th>Severity</th>
           <th>Plant</th>
           <th>Owner</th>
+          <th>Approver</th>
           <th>Due</th>
           <th>Overdue</th>
         </tr>
@@ -84,18 +89,19 @@
       <tbody>
         @for (car of result().rows; track car.id) {
           <tr>
-            <td><a [routerLink]="['/cars', car.number]">{{ car.number }}</a></td>
+            <td><a [routerLink]="['/cars', car.id]">{{ car.number }}</a></td>
             <td>{{ car.title }}</td>
             <td><span class="badge">{{ labels[car.status] }}</span></td>
             <td>{{ car.severity }}</td>
             <td>{{ car.plant.replace('Acme Rockets - ', '') }}</td>
-            <td>{{ personName(car.ownerId) }}</td>
+            <td>{{ car.ownerName || '—' }}</td>
+            <td>{{ car.approverName || '—' }}</td>
             <td>{{ car.dueDate ? (car.dueDate | date: 'd MMM y') : '—' }}</td>
-            <td>{{ isOverdue(car) ? 'Overdue' : '—' }}</td>
+            <td>{{ car.overdue ? 'Overdue' : '—' }}</td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="8">No CARs match these filters.</td>
+            <td colspan="9">No CARs match these filters.</td>
           </tr>
         }
       </tbody>

@@ -1,33 +1,33 @@
 import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
-import { CarStore } from './data/car-store';
 import { USERS, roleLabel } from './data/demo-data';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, FormsModule],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly store = inject(CarStore);
   readonly people = USERS;
   readonly roleLabel = roleLabel;
 
   switchPerson(email: string): void {
-    this.auth.signIn(email);
+    if (email === this.auth.user()?.email) return;
+    this.auth.signIn(email).subscribe({
+      error: () => this.logout(),
+    });
   }
 
-  reset(): void {
-    this.store.reset();
-    void this.router.navigateByUrl('/dashboard');
+  refresh(): void {
+    window.location.reload();
   }
 
   logout(): void {
-    this.auth.logout();
-    void this.router.navigateByUrl('/login');
+    this.auth.logout().subscribe(() => void this.router.navigateByUrl('/login'));
   }
 }

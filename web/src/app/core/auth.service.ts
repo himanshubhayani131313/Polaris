@@ -1,30 +1,55 @@
-import { Injectable, signal } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { DemoUser, USERS } from '../data/demo-data';
-
-const USER_KEY = 'car.static.user';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, catchError, map, of, switchMap, tap, throwError } from 'rxjs';
+import { DemoUser, hasRole } from '../data/demo-data';
+import { apiError } from './api-error';
+import { DEMO_PASSWORD } from './demo-password';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly http = inject(HttpClient);
   readonly user = signal<DemoUser | null>(null);
+  readonly people = signal<DemoUser[]>([]);
 
   load(): Observable<DemoUser | null> {
-    const raw = sessionStorage.getItem(USER_KEY);
-    const user = raw ? USERS.find((item) => item.email === raw) ?? null : null;
-    this.user.set(user);
-    return of(user);
+    return this.http.get<DemoUser>('/auth/me').pipe(
+      switchMap((user) => this.remember(user)),
+      catchError(() => {
+        this.user.set(null);
+        this.people.set([]);
+        return of(null);
+      }),
+    );
   }
 
-  signIn(email: string): DemoUser | null {
-    const user = USERS.find((item) => item.email.toLowerCase() === email.trim().toLowerCase()) ?? null;
-    this.user.set(user);
-    if (user) sessionStorage.setItem(USER_KEY, user.email);
-    else sessionStorage.removeItem(USER_KEY);
-    return user;
+  signIn(email: string, password = DEMO_PASSWORD): Observable<DemoUser> {
+    return this.http.post<DemoUser>('/auth/login', { email, password }).pipe(
+      switchMap((user) => this.remember(user)),
+      catchError((error) => throwError(() => new Error(apiError(error, 'Email or password is incorrect.')))),
+    );
   }
 
-  logout(): void {
-    this.user.set(null);
-    sessionStorage.removeItem(USER_KEY);
+  logout(): Observable<void> {
+    return this.http.post('/auth/logout', {}).pipe(
+      catchError(() => of(null)),
+      tap(() => {
+        this.user.set(null);
+        this.people.set([]);
+      }),
+      map(() => undefined),
+    );
+  }
+
+  private remember(user: DemoUser): Observable<DemoUser> {
+    this.user.set(user);
+    if (!hasRole(user)) {
+      this.people.set([]);
+      return of(user);
+    }
+    return this.http.get<DemoUser[]>('/api/v1/users').pipe(
+      tap((people) => this.people.set(people)),
+      map(() => user),
+      catchError(() => of(user)),
+    );
   }
 }

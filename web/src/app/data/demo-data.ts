@@ -61,12 +61,20 @@ export interface CarRecord {
 }
 
 export const PLANTS = ['Acme Rockets - Plant 1', 'Acme Rockets - Plant 2'];
-export const SOURCES = [
-  'Internal Audit',
-  'Customer Complaint',
-  'Production Nonconformance',
-  'Supplier',
+export const SOURCES: { value: string; label: string }[] = [
+  { value: 'InternalAudit', label: 'Internal Audit' },
+  { value: 'CustomerComplaint', label: 'Customer Complaint' },
+  { value: 'ProductionNonconformance', label: 'Production Nonconformance' },
+  { value: 'Supplier', label: 'Supplier' },
 ];
+
+export function sourceLabel(value: string): string {
+  return SOURCES.find((source) => source.value === value)?.label ?? value;
+}
+
+export function flowIndex(status: CarStatus): number {
+  return FLOW.indexOf(status);
+}
 export const SEVERITIES: Severity[] = ['Low', 'Medium', 'High', 'Critical'];
 export const STATUSES: CarStatus[] = [
   'Draft',

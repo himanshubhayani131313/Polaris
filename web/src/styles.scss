@@ -30,6 +30,16 @@ header select, .ghost {
   padding: 0.35rem 0.6rem;
 }
 
+header select {
+  width: auto;
+  min-width: 14rem;
+}
+
+header select option {
+  color: #142033;
+  background: white;
+}
+
 main { padding: 1.25rem; max-width: 1120px; margin: 0 auto; }
 
 h1 { font-size: 1.7rem; margin: 0 0 0.25rem; }
@@ -48,6 +58,13 @@ p { margin: 0.35rem 0; }
 .login-copy h1 { font-size: 2.2rem; }
 .eyebrow { color: #1d4e89; font-weight: 700; letter-spacing: 0.02em; }
 .login-card { min-width: 22rem; }
+.login-form { display: grid; gap: 0.65rem; margin-bottom: 0.8rem; }
+.login-form .primary { justify-self: start; }
+.credentials { margin-top: 1rem; }
+.credentials ul { list-style: none; padding: 0; margin: 0.4rem 0 0; }
+.credentials li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.2rem 0; font-size: 0.9rem; }
+.credentials .password { font-size: 1rem; }
+.credentials .password span { color: #4b5b70; margin-right: 0.4rem; }
 
 .card, .panel, .blocked {
   background: white;

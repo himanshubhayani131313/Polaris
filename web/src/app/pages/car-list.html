@@ -51,7 +51,7 @@
       <select [value]="selected('ownerId')" (change)="filter('ownerId', $any($event.target).value)">
         <option value="">All</option>
         @for (owner of owners(); track owner.id) {
-          <option [value]="owner.id">{{ owner.displayName }}</option>
+          <option [value]="owner.id">{{ owner.displayName }} · {{ owner.email }}</option>
         }
       </select>
     </label>

@@ -7,7 +7,7 @@
     <span class="who">
       <select [ngModel]="user.email" (ngModelChange)="switchPerson($event)">
         @for (person of people; track person.id) {
-          <option [value]="person.email">{{ person.displayName }} · {{ roleLabel(person.roles) }}</option>
+          <option [value]="person.email">{{ person.displayName }} · {{ roleLabel(person.roles) }} · {{ person.email }}</option>
         }
       </select>
     </span>

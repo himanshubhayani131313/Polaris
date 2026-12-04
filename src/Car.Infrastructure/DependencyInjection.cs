@@ -30,7 +30,13 @@ public static class DependencyInjection
         Directory.CreateDirectory(root);
         services.AddSingleton<IAttachmentStore>(_ => new LocalAttachmentStore(root));
 
-        services.AddSingleton<IEmailSender, LoggingEmailSender>();
+        services.AddSingleton(new Car.Application.Notifications.CarLinks(configuration["Notifications:PublicBaseUrl"] ?? "http://localhost:4202"));
+        var acsEndpoint = configuration["Notifications:AcsEndpoint"];
+        var senderAddress = configuration["Notifications:SenderAddress"];
+        if (!string.IsNullOrWhiteSpace(acsEndpoint) && !string.IsNullOrWhiteSpace(senderAddress))
+            services.AddSingleton<IEmailSender>(_ => new AcsEmailSender(acsEndpoint, senderAddress));
+        else
+            services.AddSingleton<IEmailSender, LoggingEmailSender>();
         services.AddSingleton<ITeamsNotifier, LoggingTeamsNotifier>();
         services.AddSingleton<INotificationRedirect>(_ => new ConfiguredNotificationRedirect(configuration["Notifications:RedirectAllEmailTo"]));
         return services;

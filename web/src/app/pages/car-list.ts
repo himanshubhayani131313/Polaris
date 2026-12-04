@@ -1,8 +1,9 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { AuthService } from '../core/auth.service';
+import { CarFormPage } from './car-form';
 import { CarStore } from '../data/car-store';
 import {
   PLANTS,
@@ -19,7 +20,7 @@ import {
 
 @Component({
   selector: 'app-car-list',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, CarFormPage],
   templateUrl: './car-list.html',
 })
 export class CarListPage {
@@ -38,6 +39,42 @@ export class CarListPage {
   readonly isOverdue = isOverdue;
   readonly allowed = () => hasRole(this.auth.user());
   readonly canCreate = () => canRaise(this.auth.user());
+  readonly creating = signal(false);
+
+  constructor() {
+    effect(() => {
+      if (this.params()?.get('new') === '1' && this.canCreate()) this.creating.set(true);
+    });
+  }
+
+  openNew(): void {
+    this.creating.set(true);
+  }
+
+  closeNew(): void {
+    this.creating.set(false);
+    if (this.params()?.get('new') === '1') {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { new: null },
+        queryParamsHandling: 'merge',
+      });
+    }
+  }
+
+  onCreated(event: { number: string; opened: boolean }): void {
+    this.creating.set(false);
+    if (event.opened) {
+      void this.router.navigate(['/cars', event.number]);
+      return;
+    }
+    this.closeNew();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.creating()) this.closeNew();
+  }
 
   readonly result = computed(() => {
     const params = this.params();

@@ -3,9 +3,16 @@
     <strong>CAR</strong>
     <a routerLink="/dashboard">Dashboard</a>
     <a routerLink="/cars">CARs</a>
-    <a routerLink="/cars/new">New CAR</a>
-    <span class="who">{{ user.displayName }} · {{ user.roles.join(', ') || 'No role' }}</span>
-    <button type="button" (click)="logout()">Sign out</button>
+    <a routerLink="/cars" [queryParams]="{ new: '1' }">New CAR</a>
+    <span class="who">
+      <select [value]="user.email" (change)="switchPerson($any($event.target).value)">
+        @for (person of people; track person.id) {
+          <option [value]="person.email">{{ person.displayName }} · {{ roleLabel(person.roles) }}</option>
+        }
+      </select>
+    </span>
+    <button type="button" class="ghost" (click)="reset()">Reset sample</button>
+    <button type="button" class="ghost" (click)="logout()">Sign out</button>
   </header>
 }
 <main>

@@ -1,19 +1,20 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { CarStore } from '../data/car-store';
-import { PLANTS, SEVERITIES, SOURCES, Severity, canRaise, todayIso } from '../data/demo-data';
+import { PLANTS, SEVERITIES, SOURCES, Severity, todayIso } from '../data/demo-data';
 
 @Component({
   selector: 'app-car-form',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule],
   templateUrl: './car-form.html',
 })
 export class CarFormPage {
   private readonly auth = inject(AuthService);
   private readonly store = inject(CarStore);
-  private readonly router = inject(Router);
+
+  readonly dismissed = output<void>();
+  readonly created = output<{ number: string; opened: boolean }>();
 
   readonly plants = PLANTS;
   readonly sources = SOURCES;
@@ -22,7 +23,6 @@ export class CarFormPage {
   readonly approvers = this.store.approvers;
   readonly today = todayIso();
   readonly errors = signal<string[]>([]);
-  readonly canCreate = () => canRaise(this.auth.user());
 
   title = '';
   description = '';
@@ -56,7 +56,7 @@ export class CarFormPage {
     );
     this.errors.set(result.errors);
     if (result.car && result.errors.length === 0) {
-      void this.router.navigate(['/cars', result.car.number]);
+      this.created.emit({ number: result.car.number, opened: open });
     }
   }
 }

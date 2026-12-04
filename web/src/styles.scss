@@ -1,12 +1,11 @@
 :root {
   font-family: "Segoe UI", sans-serif;
-  color: #1c2430;
+  color: #142033;
   background: #f4f6f8;
+  line-height: 1.45;
 }
 
-body {
-  margin: 0;
-}
+body { margin: 0; }
 
 header {
   display: flex;
@@ -17,38 +16,200 @@ header {
   color: white;
 }
 
-header a {
+header a { color: white; text-decoration: none; font-weight: 650; }
+header a:hover { text-decoration: underline; }
+
+.who { margin-left: auto; }
+
+header select, .ghost {
+  font: inherit;
   color: white;
+  background: transparent;
+  border: 1px solid #3d516c;
+  border-radius: 8px;
+  padding: 0.35rem 0.6rem;
 }
 
-.who {
-  margin-left: auto;
+main { padding: 1.25rem; max-width: 1120px; margin: 0 auto; }
+
+h1 { font-size: 1.7rem; margin: 0 0 0.25rem; }
+h2 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; }
+p { margin: 0.35rem 0; }
+
+.page-head, .login {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
 }
 
-main {
-  padding: 1.25rem;
-}
+.login { align-items: stretch; min-height: 70vh; }
+.login-copy { max-width: 34rem; padding-top: 1.5rem; }
+.login-copy h1 { font-size: 2.2rem; }
+.eyebrow { color: #1d4e89; font-weight: 700; letter-spacing: 0.02em; }
+.login-card { min-width: 22rem; }
 
-.card {
-  max-width: 28rem;
-  display: grid;
-  gap: 0.75rem;
-  padding: 1.25rem;
+.card, .panel, .blocked {
   background: white;
   border: 1px solid #d5dbe3;
-  border-radius: 8px;
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
 }
 
-label {
+.person {
   display: grid;
-  gap: 0.25rem;
+  width: 100%;
+  text-align: left;
+  gap: 0.05rem;
+  margin-top: 0.45rem;
+  border: 1px solid #d5dbe3;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
 }
 
-input, button {
+.person span { color: #4b5b70; font-size: 0.85rem; }
+
+.button, button.primary, .actions .primary {
+  background: #1d4e89;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  text-decoration: none;
+  padding: 0.5rem 0.8rem;
   font: inherit;
-  padding: 0.45rem 0.6rem;
+  cursor: pointer;
 }
 
-.error {
-  color: #9b1c1c;
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+input, select, textarea {
+  width: 100%;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #c5d0de;
+  border-radius: 8px;
+  background: white;
+  box-sizing: border-box;
+}
+
+label { display: grid; gap: 0.25rem; font-size: 0.92rem; }
+.form-grid, .filters, .facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.filters { grid-template-columns: repeat(6, 1fr); margin: 0.8rem 0; }
+.span-2 { grid-column: span 2; }
+.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.8rem; }
+.danger { background: #8d2a2a; color: white; border: 0; border-radius: 8px; padding: 0.5rem 0.8rem; }
+.error, .error-list { color: #9b1c1c; }
+.crumb { color: #4b5b70; }
+.crumb a { color: #1d4e89; }
+
+.overdue-banner, .count-grid a {
+  display: block;
+  background: white;
+  border: 1px solid #d5dbe3;
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+.overdue-banner { padding: 0.9rem 1rem; border-left: 6px solid #8d2a2a; }
+.overdue-banner strong { font-size: 2rem; margin-right: 0.6rem; }
+.count-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+.count-grid a { padding: 0.7rem 0.8rem; }
+.count-grid strong { display: block; font-size: 1.4rem; }
+
+.table-wrap { overflow-x: auto; background: white; border: 1px solid #d5dbe3; border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid #e6ebf2; vertical-align: top; }
+th { background: #e8eef6; font-size: 0.85rem; }
+td a { color: #1d4e89; font-weight: 700; }
+
+.badge {
+  display: inline-block;
+  border: 1px solid #d5dbe3;
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  background: #f8fafc;
+  font-size: 0.85rem;
+}
+.badge.warn { border-color: #8d2a2a; color: #8d2a2a; }
+.meta-line { display: flex; gap: 0.4rem; align-items: center; }
+
+.rail { display: flex; gap: 0.35rem; flex-wrap: wrap; list-style: none; padding: 0; }
+.rail li {
+  background: white;
+  border: 1px solid #d5dbe3;
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  color: #4b5b70;
+}
+.rail li.done { background: #e5f6ee; color: #0f6b4c; }
+.rail li.now { background: #1d4e89; color: white; border-color: #1d4e89; }
+
+.facts { margin: 0.8rem 0; }
+.facts div, .record div { background: white; border: 1px solid #e6ebf2; border-radius: 8px; padding: 0.45rem 0.6rem; }
+.facts dt, .record dt { color: #4b5b70; font-size: 0.78rem; }
+.facts dd, .record dd { margin: 0; }
+.record { display: grid; gap: 0.5rem; }
+.description { max-width: 50rem; }
+.banner { background: #f8e8e8; border-radius: 8px; padding: 0.5rem 0.7rem; }
+
+.files, .history { list-style: none; padding: 0; margin: 0; }
+.files li, .history li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid #e6ebf2;
+}
+.comment { color: #8a4b08; }
+.reassign { display: flex; gap: 0.5rem; align-items: end; margin-top: 0.8rem; }
+.reassign label { min-width: 16rem; }
+.pager { display: flex; gap: 0.7rem; align-items: center; margin-top: 0.7rem; }
+.file { max-width: 24rem; margin-bottom: 0.6rem; }
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4vh 1rem 2rem;
+  background: rgb(16 32 51 / 0.45);
+  overflow: auto;
+}
+
+.dialog {
+  width: min(760px, 100%);
+  background: white;
+  border-radius: 12px;
+  padding: 1rem 1.1rem 1.1rem;
+  box-shadow: 0 16px 40px rgb(16 32 51 / 0.28);
+}
+
+.dialog-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 0.6rem;
+}
+
+.dialog-head h2 { margin: 0; font-size: 1.25rem; }
+
+.dialog-close {
+  border: 0;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #4b5b70;
+  padding: 0 0.2rem;
+}
+
+@media (max-width: 900px) {
+  .login, .form-grid, .filters, .facts, .count-grid { grid-template-columns: 1fr; }
+  .span-2 { grid-column: auto; }
+  header { flex-wrap: wrap; }
 }

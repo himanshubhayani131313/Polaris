@@ -118,9 +118,10 @@ export class CarStore {
     if (errors.length) return { errors };
 
     const now = new Date().toISOString();
+    const number = nextNumber(this.cars());
     const car: CarRecord = {
-      id: nextNumber(this.cars()),
-      number: nextNumber(this.cars()),
+      id: number,
+      number,
       title: input.title.trim(),
       description: input.description.trim(),
       source: input.source,
@@ -153,28 +154,34 @@ export class CarStore {
     return { car, errors: [] };
   }
 
-  saveDraft(user: DemoUser, id: string, input: NewCarInput): string | null {
+  saveDraft(user: DemoUser, id: string, input: NewCarInput, open = false): string | null {
     const current = this.find(id);
     if (!current) return 'This CAR is not in the sample.';
     if (current.status !== 'Draft' || current.initiatorId !== user.id || !canRaise(user)) {
       return 'Only the person who created this draft can edit it.';
     }
-    const errors = validateNew(input, false);
+    const errors = validateNew(input, open);
     if (errors.length) return errors.join(' ');
-    this.patch(id, (car) => ({
-      ...car,
-      title: input.title.trim(),
-      description: input.description.trim(),
-      source: input.source,
-      severity: input.severity as Severity,
-      plant: input.plant,
-      line: input.line.trim(),
-      partNumber: input.partNumber.trim(),
-      ownerId: input.ownerId || null,
-      approverId: input.approverId || null,
-      dueDate: input.dueDate || null,
-      history: [entry(user.id, 'Field changed', 'Draft updated', ''), ...car.history],
-    }));
+    this.patch(id, (car) => {
+      const history = open
+        ? [entry(user.id, 'Opened', 'Draft → Open', ''), ...car.history]
+        : [entry(user.id, 'Field changed', 'Draft updated', ''), ...car.history];
+      return {
+        ...car,
+        title: input.title.trim(),
+        description: input.description.trim(),
+        source: input.source,
+        severity: input.severity as Severity,
+        plant: input.plant,
+        line: input.line.trim(),
+        partNumber: input.partNumber.trim(),
+        ownerId: input.ownerId || null,
+        approverId: input.approverId || null,
+        dueDate: input.dueDate || null,
+        status: open ? 'Open' : car.status,
+        history,
+      };
+    });
     return null;
   }
 

@@ -10,7 +10,7 @@
       <p>{{ result().total }} in this view. Sample plant data, held in this browser.</p>
     </div>
     @if (canCreate()) {
-      <a class="button" routerLink="/cars/new">New CAR</a>
+      <button type="button" class="button" (click)="openNew()">New CAR</button>
     }
   </header>
 
@@ -107,6 +107,14 @@
       <button type="button" (click)="page(result().page - 1)" [disabled]="result().page === 1">Previous</button>
       <span>Page {{ result().page }} of {{ result().pages }}</span>
       <button type="button" (click)="page(result().page + 1)" [disabled]="result().page === result().pages">Next</button>
+    </div>
+  }
+
+  @if (creating()) {
+    <div class="dialog-backdrop" (click)="closeNew()">
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="new-car-title" (click)="$event.stopPropagation()">
+        <app-car-form (dismissed)="closeNew()" (created)="onCreated($event)" />
+      </div>
     </div>
   }
 }

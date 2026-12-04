@@ -2,7 +2,9 @@ import { CanActivateFn, Router, Routes } from '@angular/router';
 import { inject } from '@angular/core';
 import { AuthService } from './core/auth.service';
 import { LoginPage } from './pages/login';
-import { PlaceholderPage } from './pages/placeholder';
+import { DashboardPage } from './pages/dashboard';
+import { CarListPage } from './pages/car-list';
+import { CarDetailPage } from './pages/car-detail';
 
 const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
@@ -11,35 +13,13 @@ const authGuard: CanActivateFn = () => {
 
 export const routes: Routes = [
   { path: 'login', component: LoginPage },
-  {
-    path: 'dashboard',
-    component: PlaceholderPage,
-    canActivate: [authGuard],
-    data: {
-      title: 'Dashboard',
-      note: 'Person 2 builds the status, severity, and overdue counts here.',
-    },
-  },
-  {
-    path: 'cars',
-    component: PlaceholderPage,
-    canActivate: [authGuard],
-    data: { title: 'CARs', note: 'Person 2 builds the filterable list here.' },
-  },
+  { path: 'dashboard', component: DashboardPage, canActivate: [authGuard] },
+  { path: 'cars', component: CarListPage, canActivate: [authGuard] },
   {
     path: 'cars/new',
-    component: PlaceholderPage,
-    canActivate: [authGuard],
-    data: { title: 'New CAR', note: 'Person 2 builds the draft form here.' },
+    pathMatch: 'full',
+    redirectTo: () => inject(Router).createUrlTree(['/cars'], { queryParams: { new: '1' } }),
   },
-  {
-    path: 'cars/:id',
-    component: PlaceholderPage,
-    canActivate: [authGuard],
-    data: {
-      title: 'CAR detail',
-      note: 'Person 2 builds the step panel, history, and the buttons the current role is allowed to press.',
-    },
-  },
+  { path: 'cars/:id', component: CarDetailPage, canActivate: [authGuard] },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
 ];

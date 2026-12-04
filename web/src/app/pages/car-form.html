@@ -1,95 +1,88 @@
-@if (!canCreate()) {
-  <section class="blocked">
-    <h1>No access</h1>
-    <p>This person cannot raise a CAR.</p>
-    <a routerLink="/dashboard">Back to the dashboard</a>
-  </section>
-} @else {
-  <header class="page-head">
-    <div>
-      <p class="crumb"><a routerLink="/cars">CARs</a> / New</p>
-      <h1>New CAR</h1>
-      <p>Save a draft, or open it once the owner, approver, and due date are set.</p>
-    </div>
-  </header>
+<div class="dialog-head">
+  <div>
+    <h2 id="new-car-title">New CAR</h2>
+    <p>Save a draft, or open it once the owner, approver, and due date are set.</p>
+  </div>
+  <button type="button" class="dialog-close" (click)="dismissed.emit()" aria-label="Close">×</button>
+</div>
 
-  @if (errors().length) {
-    <ul class="error-list">
-      @for (error of errors(); track error) {
-        <li>{{ error }}</li>
-      }
-    </ul>
-  }
-
-  <form class="form-grid" (submit)="$event.preventDefault()">
-    <label class="span-2">
-      Title
-      <input [(ngModel)]="title" name="title" maxlength="200" />
-    </label>
-    <label class="span-2">
-      Description
-      <textarea [(ngModel)]="description" name="description" rows="4" maxlength="4000"></textarea>
-    </label>
-    <label>
-      Source
-      <select [(ngModel)]="source" name="source">
-        <option value="">Select</option>
-        @for (source of sources; track source) {
-          <option [value]="source">{{ source }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Severity
-      <select [(ngModel)]="severity" name="severity">
-        <option value="">Select</option>
-        @for (severity of severities; track severity) {
-          <option [value]="severity">{{ severity }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Plant
-      <select [(ngModel)]="plant" name="plant">
-        <option value="">Select</option>
-        @for (plant of plants; track plant) {
-          <option [value]="plant">{{ plant }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Line
-      <input [(ngModel)]="line" name="line" />
-    </label>
-    <label>
-      Part number
-      <input [(ngModel)]="partNumber" name="partNumber" />
-    </label>
-    <label>
-      Due date
-      <input [(ngModel)]="dueDate" name="dueDate" type="date" [min]="today" />
-    </label>
-    <label>
-      Owner
-      <select [(ngModel)]="ownerId" name="ownerId">
-        <option value="">Select</option>
-        @for (owner of owners; track owner.id) {
-          <option [value]="owner.id">{{ owner.displayName }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Approver
-      <select [(ngModel)]="approverId" name="approverId">
-        <option value="">Select</option>
-        @for (approver of approvers; track approver.id) {
-          <option [value]="approver.id">{{ approver.displayName }}</option>
-        }
-      </select>
-    </label>
-    <div class="actions span-2">
-      <button type="button" (click)="save(false)">Save draft</button>
-      <button type="button" class="primary" (click)="save(true)">Open</button>
-    </div>
-  </form>
+@if (errors().length) {
+  <ul class="error-list">
+    @for (error of errors(); track error) {
+      <li>{{ error }}</li>
+    }
+  </ul>
 }
+
+<form class="form-grid" (submit)="$event.preventDefault()">
+  <label class="span-2">
+    Title
+    <input [(ngModel)]="title" name="title" maxlength="200" />
+  </label>
+  <label class="span-2">
+    Description
+    <textarea [(ngModel)]="description" name="description" rows="3" maxlength="4000"></textarea>
+  </label>
+  <label>
+    Source
+    <select [(ngModel)]="source" name="source">
+      <option value="">Select</option>
+      @for (source of sources; track source) {
+        <option [value]="source">{{ source }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Severity
+    <select [(ngModel)]="severity" name="severity">
+      <option value="">Select</option>
+      @for (severity of severities; track severity) {
+        <option [value]="severity">{{ severity }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Plant
+    <select [(ngModel)]="plant" name="plant">
+      <option value="">Select</option>
+      @for (plant of plants; track plant) {
+        <option [value]="plant">{{ plant }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Line
+    <input [(ngModel)]="line" name="line" />
+  </label>
+  <label>
+    Part number
+    <input [(ngModel)]="partNumber" name="partNumber" />
+  </label>
+  <label>
+    Due date
+    <input [(ngModel)]="dueDate" name="dueDate" type="date" [min]="today" />
+  </label>
+  <label>
+    Owner
+    <select [(ngModel)]="ownerId" name="ownerId">
+      <option value="">Select</option>
+      @for (owner of owners; track owner.id) {
+        <option [value]="owner.id">{{ owner.displayName }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Approver
+    <select [(ngModel)]="approverId" name="approverId">
+      <option value="">Select</option>
+      @for (approver of approvers; track approver.id) {
+        <option [value]="approver.id">{{ approver.displayName }}</option>
+      }
+    </select>
+  </label>
+  <div class="actions span-2">
+    <button type="button" (click)="dismissed.emit()">Cancel</button>
+    <button type="button" (click)="save(false)">Save draft</button>
+    <button type="button" class="primary" (click)="save(true)">Open</button>
+  </div>
+</form>

@@ -55,6 +55,42 @@
       <p>You can read this CAR. The next step belongs to {{ item.status === 'Verification' ? personName(item.approverId) : personName(item.ownerId) }}.</p>
     }
 
+    @if (has('open')) {
+      <form class="form-grid" (submit)="$event.preventDefault()">
+        <label class="span-2">Title <input [(ngModel)]="title" name="title" maxlength="200" /></label>
+        <label class="span-2">Description <textarea [(ngModel)]="description" name="description" rows="3"></textarea></label>
+        <label>Source
+          <select [(ngModel)]="source" name="source">
+            @for (item of sources; track item) { <option [value]="item">{{ item }}</option> }
+          </select>
+        </label>
+        <label>Severity
+          <select [(ngModel)]="severity" name="severity">
+            @for (item of severities; track item) { <option [value]="item">{{ item }}</option> }
+          </select>
+        </label>
+        <label>Plant
+          <select [(ngModel)]="plant" name="plant">
+            @for (item of plants; track item) { <option [value]="item">{{ item }}</option> }
+          </select>
+        </label>
+        <label>Line <input [(ngModel)]="line" name="line" /></label>
+        <label>Part number <input [(ngModel)]="partNumber" name="partNumber" /></label>
+        <label>Due date <input [(ngModel)]="dueDate" name="dueDate" type="date" [min]="today" /></label>
+        <label>Owner
+          <select [(ngModel)]="ownerId" name="ownerId">
+            <option value="">Select</option>
+            @for (owner of owners; track owner.id) { <option [value]="owner.id">{{ owner.displayName }}</option> }
+          </select>
+        </label>
+        <label>Approver
+          <select [(ngModel)]="approverId" name="approverId">
+            <option value="">Select</option>
+            @for (approver of approvers; track approver.id) { <option [value]="approver.id">{{ approver.displayName }}</option> }
+          </select>
+        </label>
+      </form>
+    }
     @if (has('to-root-cause')) {
       <label>
         Containment — what is holding the problem right now
@@ -87,7 +123,10 @@
     }
 
     <div class="actions">
-      @if (has('open')) { <button type="button" class="primary" (click)="run('open')">Open</button> }
+      @if (has('open')) {
+        <button type="button" (click)="saveDraft(false)">Save draft</button>
+        <button type="button" class="primary" (click)="saveDraft(true)">Open</button>
+      }
       @if (has('start-containment')) { <button type="button" class="primary" (click)="run('start-containment')">Start containment</button> }
       @if (has('to-root-cause')) { <button type="button" class="primary" (click)="run('to-root-cause')">Record root cause</button> }
       @if (has('to-corrective')) { <button type="button" class="primary" (click)="run('to-corrective')">Record the fix</button> }

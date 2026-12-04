@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -9,10 +9,14 @@ import { CarAction, CarStore, actionsFor, flowIndex } from '../data/car-store';
 import {
   FLOW,
   STATUS_LABEL,
+  PLANTS,
+  SOURCES,
+  SEVERITIES,
   hasRole,
   isApprover,
   isOverdue,
   personName,
+  todayIso,
 } from '../data/demo-data';
 
 @Component({
@@ -28,11 +32,50 @@ export class CarDetailPage {
 
   readonly labels = STATUS_LABEL;
   readonly flow = FLOW;
+  readonly plants = PLANTS;
+  readonly sources = SOURCES;
+  readonly severities = SEVERITIES;
+  readonly today = todayIso();
   readonly owners = this.store.owners;
+  readonly approvers = this.store.approvers;
   readonly personName = personName;
   readonly isOverdue = isOverdue;
   readonly flowIndex = flowIndex;
+  title = '';
+  description = '';
+  source = '';
+  severity = '';
+  plant = '';
+  line = '';
+  partNumber = '';
+  ownerId = '';
+  approverId = '';
+  dueDate = '';
   readonly message = signal('');
+
+  private seenDraft = '';
+
+  constructor() {
+    effect(() => {
+      const car = this.car();
+      if (!car || car.status !== 'Draft') {
+        this.seenDraft = '';
+        return;
+      }
+      if (this.seenDraft === car.id) return;
+      this.seenDraft = car.id;
+      this.title = car.title;
+      this.description = car.description;
+      this.source = car.source;
+      this.severity = car.severity;
+      this.plant = car.plant;
+      this.line = car.line;
+      this.partNumber = car.partNumber;
+      this.ownerId = car.ownerId ?? '';
+      this.approverId = car.approverId ?? '';
+      this.dueDate = car.dueDate ?? '';
+    });
+  }
   readonly containment = signal('');
   readonly cause = signal('');
   readonly plan = signal('');
@@ -42,7 +85,10 @@ export class CarDetailPage {
 
   readonly allowed = () => hasRole(this.auth.user());
   readonly car = computed(() => this.store.find(this.id() ?? ''));
-  readonly actions = computed(() => actionsFor(this.car()!, this.auth.user()));
+  readonly actions = computed(() => {
+    const car = this.car();
+    return car ? actionsFor(car, this.auth.user()) : [];
+  });
   readonly canReassign = computed(() => {
     const car = this.car();
     return !!car && isApprover(this.auth.user()) && car.status !== 'Closed' && car.status !== 'Cancelled';
@@ -51,6 +97,31 @@ export class CarDetailPage {
 
   has(action: CarAction): boolean {
     return !!this.car() && this.actions().includes(action);
+  }
+
+  saveDraft(open: boolean): void {
+    const user = this.auth.user();
+    const car = this.car();
+    if (!user || !car) return;
+    this.message.set(
+      this.store.saveDraft(
+        user,
+        car.id,
+        {
+          title: this.title,
+          description: this.description,
+          source: this.source,
+          severity: this.severity,
+          plant: this.plant,
+          line: this.line,
+          partNumber: this.partNumber,
+          ownerId: this.ownerId,
+          approverId: this.approverId,
+          dueDate: this.dueDate,
+        },
+        open,
+      ) ?? '',
+    );
   }
 
   run(action: CarAction): void {

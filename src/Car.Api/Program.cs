@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 builder.Services.AddControllers();
 builder.Services.AddCors(options =>
@@ -86,24 +87,38 @@ app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
 app.MapControllers();
 
-await SeedDemoUsersAsync(app);
+await PrepareDatabaseAsync(app);
 
 app.Run();
 
-static async Task SeedDemoUsersAsync(WebApplication app)
+static async Task PrepareDatabaseAsync(WebApplication app)
 {
     await using var scope = app.Services.CreateAsyncScope();
-    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DemoUserSeeder");
+    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
+    var db = scope.ServiceProvider.GetRequiredService<CarDbContext>();
+    if (app.Configuration.GetValue("Database:ApplyMigrationsOnStartup", false))
+    {
+        var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
+        if (pending.Count > 0)
+        {
+            logger.LogInformation(
+                "Applying {Count} pending migration(s): {Migrations}",
+                pending.Count,
+                string.Join(", ", pending));
+            await db.Database.MigrateAsync();
+            logger.LogInformation("Migrations applied.");
+        }
+    }
+
     try
     {
-        var db = scope.ServiceProvider.GetRequiredService<CarDbContext>();
         await DemoUserSeeder.SeedAsync(db, app.Configuration["Seed:DemoPassword"], logger);
         var csv = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "data", "car-seed.csv"));
         await CarSeedImporter.ImportAsync(db, csv, logger);
     }
     catch (Exception ex)
     {
-        logger.LogWarning(ex, "Demo users were not seeded. Apply the database migration, then start the API again.");
+        logger.LogWarning(ex, "Demo users were not seeded.");
     }
 }
 

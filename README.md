@@ -241,11 +241,13 @@ Prerequisites already on this machine: .NET SDK (projects target `net10.0`), Nod
 
 ```powershell
 cd "D:\HCL Hackathon"
-dotnet ef database update --project src/Car.Infrastructure --startup-project src/Car.Api
+copy src\Car.Api\appsettings.Local.example.json src\Car.Api\appsettings.Local.json
 dotnet run --project src/Car.Api --launch-profile http
 ```
 
-No secret setup step. `appsettings.json` already has the signing key and the demo password. The first startup inserts any missing demo user into local `CarDb`. Tokens last 8 hours.
+Edit `appsettings.Local.json` with that machine's SQL Server name, database, and login. The file is not committed. If it is missing, the API uses the localhost Windows-auth connection in `appsettings.json`.
+
+In Development, `Database:ApplyMigrationsOnStartup` is true, so starting the API applies any pending EF migration and then inserts missing demo users. A later startup does not reset users or CARs.
 
 Second terminal:
 

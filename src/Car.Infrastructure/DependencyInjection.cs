@@ -16,7 +16,7 @@ public static class DependencyInjection
     public static IServiceCollection AddCarInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("CarDb")
-            ?? CarDbContextFactory.LocalConnectionString;
+            ?? throw new InvalidOperationException("ConnectionStrings:CarDb is required.");
 
         services.AddDbContext<CarDbContext>(options => options.UseSqlServer(connectionString));
         services.AddSingleton(TimeProvider.System);

@@ -3,6 +3,8 @@ using Car.Infrastructure.Attachments;
 using Car.Infrastructure.Identity;
 using Car.Infrastructure.Notifications;
 using Car.Infrastructure.Persistence;
+using Car.Application.Reminders;
+using Car.Infrastructure.Reminders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,9 +28,29 @@ public static class DependencyInjection
         Directory.CreateDirectory(root);
         services.AddSingleton<IAttachmentStore>(_ => new LocalAttachmentStore(root));
 
-        services.AddSingleton<IEmailSender, LoggingEmailSender>();
+        var emailProvider = configuration["Notifications:Email:Provider"] ?? "Logging";
+        if (string.Equals(emailProvider, "Smtp", StringComparison.OrdinalIgnoreCase))
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        else
+            services.AddSingleton<IEmailSender, LoggingEmailSender>();
         services.AddSingleton<ITeamsNotifier, LoggingTeamsNotifier>();
         services.AddSingleton<INotificationRedirect>(_ => new ConfiguredNotificationRedirect(configuration["Notifications:RedirectAllEmailTo"]));
+
+        var reminderProvider = configuration["Reminders:RepositoryProvider"] ?? "InMemory";
+        if (string.Equals(reminderProvider, "EF", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddScoped<IReminderItemRepository, EfReminderItemRepository>();
+            services.AddScoped<IUserRoleRepository, EfUserRoleRepository>();
+            services.AddScoped<INotificationLogRepository, EfNotificationLogRepository>();
+        }
+        else
+        {
+            services.AddSingleton<IReminderItemRepository, InMemoryReminderItemRepository>();
+            services.AddSingleton<IUserRoleRepository, InMemoryUserRoleRepository>();
+            services.AddSingleton<INotificationLogRepository, InMemoryNotificationLogRepository>();
+        }
+        services.AddScoped<ReminderService>();
+        services.AddHostedService<ReminderBackgroundService>();
         return services;
     }
 }

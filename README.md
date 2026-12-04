@@ -185,11 +185,19 @@ The business action and the outbox insert commit together. A background dispatch
 | Closed | Initiator, owner | Yes |
 | Cancelled | Initiator, owner | Yes |
 | Due soon | Owner, once, 3 days before the due date | No |
-| Overdue | Owner daily. High/Critical also the approver | One daily digest |
+| Overdue reminder demo | Owner daily at 07:00 plant time. High/Critical also the approver | No (email only) |
 
 The message body contains only CAR number, title, severity, status, due date, what changed, and a localhost link. It never contains the description, root cause, comments, or file bytes.
 
 Until Azure Communication Services and a Teams bot are provided, `IEmailSender` and `ITeamsNotifier` are logging stand-ins. They do not contact a real mailbox. If `Notifications:RedirectAllEmailTo` is set, every recipient is replaced with that test mailbox. Seed import does not queue notifications. Reminders run only while this API process is running.
+
+### Static reminder demo
+
+The reminder background service uses static `@acme.test` recipients and in-memory items/logging by default (`Reminders:RepositoryProvider=InMemory`). On API startup, `Demo due soon` is three plant-calendar days away and logs a demo email for the Owner. Overdue reminders for `Demo overdue critical` are checked daily at 07:00 in `Reminders:PlantTimeZone` and log demo emails for the Owner and Approver. The closed sample is ignored. There is no Teams reminder/digest.
+
+Run the API and look for `DEMO EMAIL ONLY (not delivered)` in its console output. This confirms the background-service path and email content metadata; it does not send a real email. The in-memory notification log resets when the process restarts. Replace the in-memory repositories with database-backed implementations for persistent deduplication and data.
+
+See [the reminder background service guide](./docs/REMINDER-BACKGROUND-SERVICE.md) for the end-to-end flow, file responsibilities, settings, and local test steps.
 
 ## 10. API shape
 
@@ -234,7 +242,7 @@ Tests are written from the requirement table, not by copying the implementation.
 
 `dotnet test` is run on this machine before the demo. There is no CI pipeline in this hackathon. Tests must not contain ACS or Teams credentials and must not send real mail.
 
-Current domain suite: **14 tests, all passing.**
+Current domain suite: **17 tests, all passing.**
 
 ## 13. How to run
 

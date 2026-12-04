@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CAR — design showcase</title>
+  <style>
+    :root {
+      --ink: #142033;
+      --muted: #4b5b70;
+      --line: #d5deea;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --initiator: #1d4e89;
+      --owner: #0f6b4c;
+      --approver: #8a4b08;
+      --final: #243044;
+      --cancel: #8d2a2a;
+      --reject: #9a3412;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.45;
+    }
+    header {
+      background: #102033;
+      color: white;
+      padding: 28px 32px 24px;
+    }
+    header h1 { margin: 0 0 8px; font-size: 34px; }
+    header p { margin: 0; max-width: 860px; font-size: 18px; color: #d5e2f2; }
+    main { padding: 24px 32px 64px; max-width: 1180px; margin: 0 auto; }
+    h2 { font-size: 26px; margin: 36px 0 12px; }
+    h3 { margin: 0 0 8px; font-size: 20px; }
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .chip { border-radius: 999px; padding: 6px 12px; font-weight: 650; color: white; font-size: 14px; }
+    .i { background: var(--initiator); }
+    .o { background: var(--owner); }
+    .a { background: var(--approver); }
+    .c { background: var(--cancel); }
+    .f { background: var(--final); }
+    .path {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0 8px;
+    }
+    .stage {
+      min-width: 132px;
+      padding: 14px 12px;
+      border-radius: 12px;
+      color: white;
+      text-align: center;
+    }
+    .stage strong { display: block; font-size: 16px; }
+    .stage span { display: block; font-size: 13px; opacity: 0.92; margin-top: 4px; }
+    .arrow { font-size: 22px; color: #5c6b80; font-weight: 700; }
+    .note {
+      background: white;
+      border: 1px solid var(--line);
+      border-left: 6px solid var(--reject);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 12px 0 8px;
+      font-size: 17px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    article {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 16px 14px;
+      border-top: 6px solid var(--line);
+    }
+    article.initiator { border-top-color: var(--initiator); }
+    article.owner { border-top-color: var(--owner); }
+    article.approver { border-top-color: var(--approver); }
+    article.final { border-top-color: var(--final); }
+    article.cancel { border-top-color: var(--cancel); }
+    .who { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+    ul { margin: 8px 0 0; padding-left: 18px; }
+    li { margin: 4px 0; }
+    table { width: 100%; border-collapse: collapse; background: white; font-size: 15px; }
+    th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #e8eef6; }
+    .yes { background: #e5f6ee; }
+    .no { background: #f7f8fa; color: #6b7785; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+    .nav a { color: white; background: #1d4e89; text-decoration: none; padding: 8px 12px; border-radius: 8px; font-weight: 650; }
+    .small { color: var(--muted); font-size: 14px; }
+    .why { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .why article { border-top-color: var(--cancel); }
+    .outcome { background: white; border: 1px solid var(--line); border-left: 6px solid var(--owner); border-radius: 10px; padding: 14px 16px; margin-top: 12px; font-size: 17px; }
+    .say { font-size: 18px; margin: 0 0 14px; }
+    @media (max-width: 860px) { .grid, .why { grid-template-columns: 1fr; } main, header { padding-left: 16px; padding-right: 16px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CAR — why a plant tracks every problem</h1>
+    <p>A defect is found on the line. Quality has to stop it spreading, find out why, fix it for good, and prove the fix before anyone calls it done.</p>
+    <div class="legend">
+      <span class="chip i">Initiator — quality engineer</span>
+      <span class="chip o">Owner — person assigned to fix it</span>
+      <span class="chip a">Approver — quality manager</span>
+      <span class="chip c">Cancel — approver only</span>
+      <span class="chip f">Closed — finished</span>
+    </div>
+    <div class="nav">
+      <a href="#why">Why</a>
+      <a href="#roles">Roles</a>
+      <a href="#path">Flow</a>
+      <a href="#stages">Each step</a>
+      <a href="#who">Who can act</a>
+      <a href="database.html">Database</a>
+    </div>
+  </header>
+  <main>
+    <h2 id="why">1. Why we are building this</h2>
+    <p class="say">Polaris plants build powersports vehicles. When a weld, a part, or a process is wrong, that problem is a Corrective Action Request. The plant has to contain it, understand it, and permanently fix it.</p>
+    <div class="why">
+      <article>
+        <h3>Today it is scattered</h3>
+        <ul>
+          <li>The same problem sits in a spreadsheet, an email, a shared drive, or a paper form.</li>
+          <li>Nobody can see every open problem in one list.</li>
+          <li>A leader finds out what is late or severe in a meeting, not while the line is running.</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Work stalls</h3>
+        <ul>
+          <li>It is often unclear who owns the fix, and by when.</li>
+          <li>The short-term hold happens. The cause is never written down.</li>
+          <li>The same defect comes back on a later batch.</li>
+        </ul>
+      </article>
+      <article>
+        <h3>An audit is rebuilt by hand</h3>
+        <ul>
+          <li>Quality standards such as IATF 16949 and ISO 9001 expect a trail: who did what, and the evidence.</li>
+          <li>That trail is assembled from inboxes when an auditor asks.</li>
+          <li>A CAR can be marked closed before anyone has checked that the fix worked.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="outcome">
+      <strong>What this system changes.</strong>
+      One place for every CAR. One owner and one due date. The same steps every time. The owner cannot close their own fix. A quality manager checks the evidence first. Every change is kept, so the audit pack is the record, not a folder someone builds later. Leaders see what is open, late, or high severity by plant.
+    </div>
+    <p class="small">This is an internal plant tool. Suppliers do not log in. It does not replace the plant’s existing quality system of record. The demo uses a sample plant, Acme Rockets, and a sample problem: weld porosity on frame batch AR-1042.</p>
+
+    <h2 id="roles">2. Who does the work</h2>
+    <div class="grid">
+      <article class="initiator">
+        <h3>Quality engineer — Initiator</h3>
+        <div class="who">Finds the problem</div>
+        <ul>
+          <li>Writes what was found, where, and how severe it is.</li>
+          <li>Names the person who will fix it and the manager who will check it.</li>
+          <li>Needs this to take about two minutes, then needs to see what happens next.</li>
+        </ul>
+      </article>
+      <article class="owner">
+        <h3>Engineer or supervisor — Owner</h3>
+        <div class="who">The one person assigned to this CAR</div>
+        <ul>
+          <li>Stops the bad parts from moving on.</li>
+          <li>Writes why it happened and the permanent fix.</li>
+          <li>Needs one task, one due date, and one place to put the evidence.</li>
+        </ul>
+      </article>
+      <article class="approver">
+        <h3>Quality manager — Approver</h3>
+        <div class="who">The only person who can accept the fix</div>
+        <ul>
+          <li>Checks that the fix is real. Can send it back with a reason.</li>
+          <li>Can stop a CAR that should not continue.</li>
+          <li>Needs confidence the problem will not return.</li>
+        </ul>
+      </article>
+      <article class="final">
+        <h3>Leaders and auditors</h3>
+        <div class="who">They read. They do not move the CAR.</div>
+        <ul>
+          <li>A leader looks at open, overdue, and high-severity CARs.</li>
+          <li>An auditor opens one CAR and reads the history and the files.</li>
+          <li>The system does not score individual people.</li>
+        </ul>
+      </article>
+    </div>
+
+    <h2 id="path">3. The flow</h2>
+    <p class="say">Every problem takes the same path. First stop it spreading. Then say why it happened. Then write the permanent fix. A manager checks that fix before it can close.</p>
+    <div class="path">
+      <div class="stage i"><strong>1. Draft</strong><span>Initiator writes it</span></div>
+      <div class="arrow">→</div>
+      <div class="stage i"><strong>2. Open</strong><span>Owner and approver named</span></div>
+      <div class="arrow">→</div>
+      <div class="stage o"><strong>3. Containment</strong><span>Stop it spreading</span></div>
+      <div class="arrow">→</div>
+      <div class="stage o"><strong>4. Root cause</strong><span>Why it happened</span></div>
+    </div>
+    <div class="path">
+      <div class="stage o"><strong>5. Corrective action</strong><span>The permanent fix</span></div>
+      <div class="arrow">→</div>
+      <div class="stage a"><strong>6. Verification</strong><span>Approver checks</span></div>
+      <div class="arrow">→</div>
+      <div class="stage f"><strong>7. Closed</strong><span>Fix accepted. Stops.</span></div>
+    </div>
+    <p class="note"><strong>Reject.</strong> From Verification the approver can send it back to Corrective action, with a comment. The owner updates the fix and sends it again. This can happen more than once.</p>
+    <p class="note"><strong>Cancel.</strong> From any stage except Closed, an approver can cancel. A comment is required. Cancelled also stops. Nothing leaves Closed or Cancelled.</p>
+
+    <h2 id="stages">4. Each step</h2>
+    <div class="grid">
+      <article class="initiator">
+        <h3>1. Draft</h3>
+        <div class="who">Initiator who created it</div>
+        <ul>
+          <li>Writes title, description, source, severity, and plant.</li>
+          <li>Names the owner, the approver, and a due date of today or later.</li>
+          <li>Clicks Open. The number is assigned, for example CAR-2026-0021.</li>
+          <li>Owner and approver get an email. A Teams card is posted.</li>
+          <li>If a required field is missing, it stays Draft and nothing is half-saved.</li>
+        </ul>
+      </article>
+      <article class="owner">
+        <h3>2. Open</h3>
+        <div class="who">Assigned owner</div>
+        <ul>
+          <li>Clicks Start containment. No extra text yet.</li>
+          <li>Only the assigned owner can do this.</li>
+          <li>No email on this step.</li>
+          <li>An approver may change the owner here. The new owner is emailed.</li>
+        </ul>
+      </article>
+      <article class="owner">
+        <h3>3. Containment</h3>
+        <div class="who">Assigned owner</div>
+        <ul>
+          <li>Writes the short-term hold. Example: “Quarantine 120 frames.”</li>
+          <li>That text is required before the next stage.</li>
+          <li>Moves to Root cause. No email.</li>
+        </ul>
+      </article>
+      <article class="owner">
+        <h3>4. Root cause</h3>
+        <div class="who">Assigned owner</div>
+        <ul>
+          <li>Writes why it happened. Example: “The torque tool was out of calibration.”</li>
+          <li>Cannot continue with an empty cause.</li>
+          <li>Moves to Corrective action. No email.</li>
+        </ul>
+      </article>
+      <article class="owner">
+        <h3>5. Corrective action</h3>
+        <div class="who">Assigned owner</div>
+        <ul>
+          <li>Writes the permanent fix. Example: “Recalibrate weekly.”</li>
+          <li>Can attach the updated work instruction.</li>
+          <li>Sends it to Verification. The approver gets an email.</li>
+          <li>If the approver rejected it, the owner lands here again, reads the comment, and updates the plan.</li>
+        </ul>
+      </article>
+      <article class="approver">
+        <h3>6. Verification</h3>
+        <div class="who">Approver. The owner cannot close it.</div>
+        <ul>
+          <li><strong>Close</strong> needs verification notes. Status becomes Closed. Initiator and owner are emailed. A Teams card is posted.</li>
+          <li><strong>Reject</strong> needs a comment. Status goes back to Corrective action. The owner is emailed.</li>
+          <li><strong>Cancel</strong> needs a comment. Status becomes Cancelled.</li>
+        </ul>
+      </article>
+      <article class="final">
+        <h3>7. Closed</h3>
+        <div class="who">Nobody edits it</div>
+        <ul>
+          <li>The fix was accepted. ClosedAt is stored.</li>
+          <li>No more stage changes, edits, uploads, or deletes.</li>
+          <li>History and files stay readable for an auditor.</li>
+        </ul>
+      </article>
+      <article class="cancel">
+        <h3>Cancelled</h3>
+        <div class="who">Approver, from any earlier stage</div>
+        <ul>
+          <li>A comment is required. Example: “Duplicate of another CAR.”</li>
+          <li>Initiator and owner are emailed. A Teams card is posted.</li>
+          <li>Same lock as Closed. It cannot be reopened.</li>
+        </ul>
+      </article>
+    </div>
+
+    <h2 id="who">5. What each role is allowed to do</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Stage</th>
+          <th>Initiator</th>
+          <th>Assigned owner</th>
+          <th>Approver</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Draft</td>
+          <td class="yes">Edit and open, if they created it</td>
+          <td class="no">Only if they are also the creator</td>
+          <td class="yes">Cancel. Open only if they created it</td>
+        </tr>
+        <tr>
+          <td>Open</td>
+          <td class="no">Read</td>
+          <td class="yes">Start containment</td>
+          <td class="yes">Cancel or change the owner</td>
+        </tr>
+        <tr>
+          <td>Containment</td>
+          <td class="no">Read</td>
+          <td class="yes">Write the hold and move on</td>
+          <td class="yes">Cancel or change the owner</td>
+        </tr>
+        <tr>
+          <td>Root cause</td>
+          <td class="no">Read</td>
+          <td class="yes">Write the cause and move on</td>
+          <td class="yes">Cancel or change the owner</td>
+        </tr>
+        <tr>
+          <td>Corrective action</td>
+          <td class="no">Read</td>
+          <td class="yes">Write the fix and send for check</td>
+          <td class="yes">Cancel or change the owner</td>
+        </tr>
+        <tr>
+          <td>Verification</td>
+          <td class="no">Read</td>
+          <td class="no">Wait</td>
+          <td class="yes">Close, reject, or cancel</td>
+        </tr>
+        <tr>
+          <td>Closed or Cancelled</td>
+          <td class="no">Read only</td>
+          <td class="no">Read only</td>
+          <td class="no">Read only</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small">A person with no role cannot open any CAR screen. They get “not allowed”.</p>
+
+    <h2 id="messages">6. Who is told</h2>
+    <table>
+      <thead>
+        <tr><th>When</th><th>Email</th><th>Teams</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Opened</td><td>Owner and approver</td><td>New CAR card</td></tr>
+        <tr><td>Owner changed</td><td>New owner</td><td>No</td></tr>
+        <tr><td>Sent to verification</td><td>Approver</td><td>No</td></tr>
+        <tr><td>Rejected</td><td>Owner</td><td>No</td></tr>
+        <tr><td>Closed</td><td>Initiator and owner</td><td>Closed card</td></tr>
+        <tr><td>Cancelled</td><td>Initiator and owner</td><td>Cancelled card</td></tr>
+        <tr><td>3 days before the due date</td><td>Owner, once</td><td>No</td></tr>
+        <tr><td>Each day it is overdue</td><td>Owner. High or Critical also the approver</td><td>One daily list</td></tr>
+      </tbody>
+    </table>
+    <p class="small">A message contains the CAR number, title, severity, status, due date, what changed, and a link. It does not contain the description, the cause, or the file. If email is down, the CAR still saves. The message waits and is sent later. In this demo, mail goes only to a test mailbox.</p>
+
+    <h2>7. Files on the CAR</h2>
+    <article>
+      <ul>
+        <li>The initiator, the assigned owner, or an approver can add a file while the CAR is still open.</li>
+        <li>Up to 20 files, 25 MB each. JPG, PNG, HEIC, PDF, Word, Excel, PowerPoint, TXT, CSV.</li>
+        <li>The server checks the file contents, not only the name. An .exe renamed to .pdf is refused.</li>
+        <li>Download goes through the app. There is no public link.</li>
+        <li>Remove hides the file from the list and keeps it for the audit. Closed and Cancelled CARs are read-only.</li>
+      </ul>
+    </article>
+
+    <h2>8. Two people save at the same time</h2>
+    <article>
+      <p>Both load the CAR. The first save wins. The second save is refused with “This CAR changed. Reload.” The second person’s text is not written over the first.</p>
+    </article>
+
+    <h2 id="api">9. API, in one view</h2>
+    <p class="small">Full request and response shapes are in <code>02-api.md</code>. These are the calls the screens use.</p>
+    <table>
+      <thead>
+        <tr><th>Call</th><th>What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>POST /auth/login</td><td>Email and password. Sets the cookie.</td></tr>
+        <tr><td>GET /auth/me</td><td>Who is signed in, and their role.</td></tr>
+        <tr><td>GET /api/v1/users</td><td>Names for the owner and approver dropdowns.</td></tr>
+        <tr><td>POST /api/v1/cars</td><td>Create a draft.</td></tr>
+        <tr><td>PUT /api/v1/cars/{id}</td><td>Edit only the fields allowed at this stage.</td></tr>
+        <tr><td>POST /api/v1/cars/{id}/transitions</td><td>Move to the next stage. The only way to change status.</td></tr>
+        <tr><td>POST /api/v1/cars/{id}/owner</td><td>Approver assigns a different owner.</td></tr>
+        <tr><td>GET /api/v1/cars</td><td>List, with filters and pages.</td></tr>
+        <tr><td>GET /api/v1/cars/{id}</td><td>Detail, history, and the buttons this person may press.</td></tr>
+        <tr><td>GET /api/v1/cars/summary</td><td>Dashboard counts.</td></tr>
+        <tr><td>POST/GET/DELETE …/attachments</td><td>Add, download, or hide a file.</td></tr>
+      </tbody>
+    </table>
+    <p class="small">401 means not signed in. 403 means signed in but not allowed. 400 means a missing field or an illegal move. 409 means someone else saved first.</p>
+
+    <h2 id="data">10. Database, in one view</h2>
+    <p class="small">The picture is in <a href="database.html">database.html</a>. Column-by-column detail is in <code>03-database.md</code>. Six tables, one sequence.</p>
+    <table>
+      <thead>
+        <tr><th>Table</th><th>Holds</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Users</td><td>Email, name, password hash. Eight demo people.</td></tr>
+        <tr><td>UserRoles</td><td>Car.Initiator, Car.Owner, or Car.Approver. A person with no row has no access.</td></tr>
+        <tr><td>Cars</td><td>The request: number, text, people, due date, stage, and a row version for the conflict check.</td></tr>
+        <tr><td>CarHistory</td><td>Who changed what, and when. Cannot be edited or deleted.</td></tr>
+        <tr><td>CarAttachments</td><td>File name, size, hash, who uploaded it. The bytes sit in a private folder, not in the table.</td></tr>
+        <tr><td>NotificationOutbox</td><td>Emails and Teams cards waiting to be sent. One row per person per event.</td></tr>
+      </tbody>
+    </table>
+    <p class="small">CAR numbers come from a counter that starts at 21, so they do not clash with the 20 sample rows CAR-2026-0001 through CAR-2026-0020.</p>
+
+    <h2>11. What we will show in the demo</h2>
+    <article>
+      <ol>
+        <li>Initiator creates “Weld porosity on frame batch AR-1042”, attaches a photo, names the owner and approver, and opens it.</li>
+        <li>A file over 25 MB and an .exe are both refused.</li>
+        <li>Owner writes containment, the cause, and the fix, attaches a PDF, and sends it for verification.</li>
+        <li>Approver rejects once with a comment, then closes it after the update.</li>
+        <li>History and the dashboard are on screen. Then the tests are run.</li>
+      </ol>
+    </article>
+  </main>
+</body>
+</html>

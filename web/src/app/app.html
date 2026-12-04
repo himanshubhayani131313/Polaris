@@ -1,0 +1,13 @@
+@if (auth.user(); as user) {
+  <header>
+    <strong>CAR</strong>
+    <a routerLink="/dashboard">Dashboard</a>
+    <a routerLink="/cars">CARs</a>
+    <a routerLink="/cars/new">New CAR</a>
+    <span class="who">{{ user.displayName }} · {{ user.roles.join(', ') || 'No role' }}</span>
+    <button type="button" (click)="logout()">Sign out</button>
+  </header>
+}
+<main>
+  <router-outlet />
+</main>

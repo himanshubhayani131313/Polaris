@@ -56,8 +56,8 @@ Dashboard charts, then list filters, then the Teams overdue digest, then the due
 | Role | Persona | Allowed |
 |---|---|---|
 | `Car.Initiator` | Quality engineer | Create a CAR. Edit and open only drafts they created. View every CAR. |
-| `Car.Owner` | Engineer or supervisor assigned to this CAR | Everything an initiator can do. Record containment, root cause, and corrective action only on CARs assigned to them. |
-| `Car.Approver` | Quality manager | Everything an owner can do. Close, reject, or cancel any CAR. Reassign the owner. |
+| `Car.Owner` | Engineer or supervisor assigned to this CAR | Create and edit like an initiator. View, and record containment, root cause, and corrective action, only on CARs assigned to them. |
+| `Car.Approver` | Quality manager | View CARs where they are the approver, and CARs assigned to them as owner. Close, reject, cancel, or reassign those CARs. |
 | Signed in, no role | — | 403 on every `/api/*` route. |
 
 A person may hold more than one role. Roles are inserted by the protected user seed. A user cannot grant a role to themselves. Every permission check runs on the server. The screen hides buttons the server would refuse, but hiding a button is not the control.
@@ -66,7 +66,7 @@ Attachment rights:
 
 | Action | Who |
 |---|---|
-| View and download | Any user with a CAR role |
+| View and download | Initiator (every CAR), the assigned owner, or the assigned approver |
 | Add | Initiator of that CAR, assigned owner, or any approver, and only while the CAR is not Closed or Cancelled |
 | Remove | The uploader or any approver, and only while the CAR is not Closed or Cancelled |
 

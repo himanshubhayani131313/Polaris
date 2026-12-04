@@ -28,6 +28,27 @@ public class CarWorkflowTests
     }
 
     [Fact]
+    public void Owner_sees_only_cars_assigned_to_them()
+    {
+        Assert.True(CarWorkflow.CanView(Owner(), OwnerId, ApproverId));
+        Assert.False(CarWorkflow.CanView(Owner(), Guid.NewGuid(), ApproverId));
+    }
+
+    [Fact]
+    public void Approver_sees_only_cars_assigned_to_them()
+    {
+        Assert.True(CarWorkflow.CanView(Approver(), OwnerId, ApproverId));
+        Assert.True(CarWorkflow.CanView(Approver(), ApproverId, Guid.NewGuid()));
+        Assert.False(CarWorkflow.CanView(Approver(), Guid.NewGuid(), Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void Initiator_can_view_every_car()
+    {
+        Assert.True(CarWorkflow.CanView(Initiator(), Guid.NewGuid(), Guid.NewGuid()));
+    }
+
+    [Fact]
     public void Owner_cannot_close()
     {
         var decision = CarWorkflow.Evaluate(Sample(CarStatus.Verification), Owner(), Command(CarStatus.Closed), Today, true);

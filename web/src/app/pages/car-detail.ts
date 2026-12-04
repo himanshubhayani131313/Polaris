@@ -3,7 +3,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin, map, switchMap } from 'rxjs';
+import { forkJoin, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { apiError } from '../core/api-error';
 import { CarApi, CarAttachmentItem, CarDetail, CarNotificationItem, NewCarBody } from '../core/car.api';
@@ -159,7 +159,7 @@ export class CarDetailPage {
     this.api
       .transition(car.id, {
         toStatus: NEXT[action],
-        comment: this.comment() || null,
+        comment: action === 'reject' ? this.comment().trim() || 'Returned to the owner.' : this.comment() || null,
         containmentAction: this.containment() || car.containmentAction,
         rootCause: this.cause() || car.rootCause,
         correctiveActionPlan: this.plan() || car.correctiveActionPlan,
@@ -169,6 +169,7 @@ export class CarDetailPage {
       .subscribe({
         next: (next) => {
           this.comment.set('');
+          this.nextOwner.set(next.ownerId ?? '');
           this.apply(next, '');
         },
         error: (error) => this.fail(car.id, error),
@@ -190,11 +191,32 @@ export class CarDetailPage {
 
   reassign(): void {
     const car = this.car();
-    if (!car || !this.nextOwner()) return;
-    this.api.reassign(car.id, this.nextOwner(), car.rowVersion).subscribe({
-      next: (next) => this.apply(next, ''),
-      error: (error) => this.fail(car.id, error),
-    });
+    const ownerId = this.nextOwner() || car?.ownerId || '';
+    if (!car || !ownerId) return;
+    const sendBack = car.status === 'Verification';
+    const reason = this.comment().trim() || 'Returned to the owner.';
+    this.api
+      .reassign(car.id, ownerId, car.rowVersion)
+      .pipe(
+        switchMap((next) =>
+          sendBack
+            ? this.api.transition(next.id, {
+                toStatus: 'CorrectiveAction',
+                comment: reason,
+                correctiveActionPlan: next.correctiveActionPlan,
+                rowVersion: next.rowVersion,
+              })
+            : of(next),
+        ),
+      )
+      .subscribe({
+        next: (next) => {
+          this.comment.set('');
+          this.nextOwner.set(next.ownerId ?? '');
+          this.apply(next, '');
+        },
+        error: (error) => this.fail(car.id, error),
+      });
   }
 
   addFile(event: Event): void {
@@ -265,6 +287,7 @@ export class CarDetailPage {
       next: ({ car, files, notes }) => {
         if (token !== this.request) return;
         this.car.set(car);
+        this.nextOwner.set(car.ownerId ?? '');
         this.files.set(files);
         this.notices.set(notes);
         this.loading.set(false);
@@ -285,6 +308,7 @@ export class CarDetailPage {
 
   private apply(car: CarDetail, message: string): void {
     this.car.set(car);
+    this.nextOwner.set(car.ownerId ?? '');
     this.message.set(message);
     this.api.attachments(car.id).subscribe({
       next: (files) => this.files.set(files),

@@ -19,6 +19,17 @@ public class AttachmentRulesTests
     }
 
     [Fact]
+    public void Rejects_a_disallowed_type_and_the_21st_file()
+    {
+        Assert.Equal(
+            "That file type is not allowed. Use JPG, PNG, HEIC, PDF, DOCX, XLSX, PPTX, TXT, or CSV.",
+            AttachmentRules.RejectionReason("tool.exe", 128, 0, [0x4D, 0x5A]));
+        Assert.Equal(
+            "A CAR can have at most 20 files.",
+            AttachmentRules.RejectionReason("photo.jpg", 128, 20, [0xFF, 0xD8, 0xFF]));
+    }
+
+    [Fact]
     public void Accepts_a_jpeg()
     {
         var reason = AttachmentRules.RejectionReason("photo.jpg", 128, 0, [0xFF, 0xD8, 0xFF, 0xE0]);

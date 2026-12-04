@@ -11,9 +11,9 @@ public static class DemoUsers
 {
     public static readonly (string Email, string Name, string? Role)[] All =
     [
-        ("himanshubhayani1313@gmail.com", "Himanshu", CarRoles.Initiator),
-        ("skraamkumar@gmail.com", "Ram", CarRoles.Owner),
-        ("janarthananmanick93@gmail.com", "Jana", CarRoles.Approver),
+        ("himanshu@acme.test", "Himanshu", CarRoles.Initiator),
+        ("ram@acme.test", "Ram", CarRoles.Owner),
+        ("jana@acme.test", "Jana", CarRoles.Approver),
         ("initiator-a@acme.test", "Initiator A", CarRoles.Initiator),
         ("initiator-b@acme.test", "Initiator B", CarRoles.Initiator),
         ("owner-a@acme.test", "Owner A", CarRoles.Owner),
@@ -36,28 +36,34 @@ public static class DemoUserSeeder
         }
 
         var hasher = new PasswordHasher<AppUser>();
-        var existing = await db.Users.Select(user => user.Email).ToListAsync(cancellationToken);
-        var missing = DemoUsers.All
-            .Where(user => !existing.Contains(user.Email, StringComparer.OrdinalIgnoreCase))
-            .ToArray();
-        if (missing.Length == 0)
-            return;
-
-        foreach (var (email, name, role) in missing)
+        var existing = await db.Users.Include(user => user.Roles).ToListAsync(cancellationToken);
+        var added = 0;
+        foreach (var (email, name, role) in DemoUsers.All)
         {
-            var user = new AppUser
+            var user = existing.FirstOrDefault(item => string.Equals(item.Email, email, StringComparison.OrdinalIgnoreCase));
+            if (user is null)
             {
-                Id = Guid.NewGuid(),
-                Email = email,
-                DisplayName = name
-            };
-            user.PasswordHash = hasher.HashPassword(user, password);
-            if (role is not null)
+                user = new AppUser
+                {
+                    Id = Guid.NewGuid(),
+                    Email = email,
+                    DisplayName = name
+                };
+                user.PasswordHash = hasher.HashPassword(user, password);
+                if (role is not null)
+                    user.Roles.Add(new UserRoleGrant { UserId = user.Id, Role = role });
+                db.Users.Add(user);
+                added++;
+                continue;
+            }
+
+            if (role is not null && user.Roles.All(grant => !string.Equals(grant.Role, role, StringComparison.Ordinal)))
                 user.Roles.Add(new UserRoleGrant { UserId = user.Id, Role = role });
-            db.Users.Add(user);
         }
 
-        await db.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Seeded {Count} demo users.", missing.Length);
+        if (db.ChangeTracker.HasChanges())
+            await db.SaveChangesAsync(cancellationToken);
+        if (added > 0)
+            logger.LogInformation("Seeded {Count} demo users. Existing users and roles were left in place.", added);
     }
 }

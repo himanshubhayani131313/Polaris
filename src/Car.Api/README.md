@@ -87,7 +87,7 @@ Anonymous exceptions are health checks, OpenAPI, and the login action. Logout is
 
 `CarDbContextFactory` reads `appsettings.json`, `appsettings.Development.json`, and `appsettings.Local.json` so `dotnet ef` uses the same connection as the running API.
 
-There is no user-secrets id on this project. Teammates do not run `dotnet user-secrets`.
+`Seed:DemoPassword` and `Jwt:SigningKey` are in `appsettings.json`, so a new machine can start and seed without extra setup. A Development user-secret with the same name overrides the file on that machine only. Startup never deletes an existing user or role.
 
 ## Persistence
 

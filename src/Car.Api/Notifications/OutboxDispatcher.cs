@@ -27,7 +27,7 @@ public sealed class OutboxDispatcher(
         }
     }
 
-    private async Task DispatchOnceAsync(CancellationToken cancellationToken)
+    internal async Task DispatchOnceAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CarDbContext>();

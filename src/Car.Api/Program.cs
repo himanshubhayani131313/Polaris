@@ -21,6 +21,7 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod());
 });
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<Car.Api.Security.CarExceptionHandler>();
 builder.Services.AddOpenApi();
 builder.Services.AddCarInfrastructure(builder.Configuration);
 builder.Services.AddScoped<Car.Api.Notifications.ReminderRunner>();

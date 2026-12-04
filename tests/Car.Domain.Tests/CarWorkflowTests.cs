@@ -30,22 +30,23 @@ public class CarWorkflowTests
     [Fact]
     public void Owner_sees_only_cars_assigned_to_them()
     {
-        Assert.True(CarWorkflow.CanView(Owner(), OwnerId, ApproverId));
-        Assert.False(CarWorkflow.CanView(Owner(), Guid.NewGuid(), ApproverId));
+        Assert.True(CarWorkflow.CanView(Owner(), Guid.NewGuid(), OwnerId, ApproverId));
+        Assert.False(CarWorkflow.CanView(Owner(), Guid.NewGuid(), Guid.NewGuid(), ApproverId));
     }
 
     [Fact]
     public void Approver_sees_only_cars_assigned_to_them()
     {
-        Assert.True(CarWorkflow.CanView(Approver(), OwnerId, ApproverId));
-        Assert.True(CarWorkflow.CanView(Approver(), ApproverId, Guid.NewGuid()));
-        Assert.False(CarWorkflow.CanView(Approver(), Guid.NewGuid(), Guid.NewGuid()));
+        Assert.True(CarWorkflow.CanView(Approver(), Guid.NewGuid(), OwnerId, ApproverId));
+        Assert.True(CarWorkflow.CanView(Approver(), Guid.NewGuid(), ApproverId, Guid.NewGuid()));
+        Assert.False(CarWorkflow.CanView(Approver(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()));
     }
 
     [Fact]
-    public void Initiator_can_view_every_car()
+    public void Initiator_sees_only_cars_they_created()
     {
-        Assert.True(CarWorkflow.CanView(Initiator(), Guid.NewGuid(), Guid.NewGuid()));
+        Assert.True(CarWorkflow.CanView(Initiator(), InitiatorId, Guid.NewGuid(), Guid.NewGuid()));
+        Assert.False(CarWorkflow.CanView(Initiator(), Guid.NewGuid(), OwnerId, ApproverId));
     }
 
     [Fact]
@@ -83,6 +84,33 @@ public class CarWorkflowTests
 
         var allowed = CarWorkflow.Evaluate(Sample(CarStatus.Open), Approver(), new TransitionCommand(CarStatus.Cancelled, "Duplicate.", null, null, null, null), Today, true);
         Assert.True(allowed.Allowed);
+    }
+
+    [Fact]
+    public void An_illegal_jump_is_refused()
+    {
+        var decision = CarWorkflow.Evaluate(Sample(CarStatus.Draft), Initiator(), Command(CarStatus.Closed), Today, true);
+        Assert.False(decision.Allowed);
+    }
+
+    [Fact]
+    public void Reject_requires_an_approver_and_a_comment()
+    {
+        var noComment = CarWorkflow.Evaluate(Sample(CarStatus.Verification), Approver(), new TransitionCommand(CarStatus.CorrectiveAction, " ", null, null, null, null), Today, true);
+        Assert.False(noComment.Allowed);
+
+        var byOwner = CarWorkflow.Evaluate(Sample(CarStatus.Verification), Owner(), Command(CarStatus.CorrectiveAction), Today, true);
+        Assert.False(byOwner.Allowed);
+    }
+
+    [Fact]
+    public void Open_requires_a_title()
+    {
+        var car = Sample(CarStatus.Draft);
+        car.Title = " ";
+        var decision = CarWorkflow.Evaluate(car, Initiator(), Command(CarStatus.Open), Today, true);
+        Assert.False(decision.Allowed);
+        Assert.Equal("Title is required.", decision.Reason);
     }
 
     [Fact]

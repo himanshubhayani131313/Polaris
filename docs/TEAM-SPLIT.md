@@ -2,7 +2,7 @@
 
 The solution, database, sign-in, workflow rules, and Angular shell are already in place. Each person owns the files below and does not edit another person's files.
 
-Shared password is `CarDemo-2026!` in `src/Car.Api/appsettings.json` (`Seed:DemoPassword`). The API inserts each demo user into the local database on startup when that email is not already there.
+Shared password is `CarDemo-2026!` in `src/Car.Api/appsettings.json` (`Seed:DemoPassword`). Startup inserts a demo user only when that email is missing, and adds a missing role without deleting anyone.
 
 Demo users (already seeded after the API starts):
 

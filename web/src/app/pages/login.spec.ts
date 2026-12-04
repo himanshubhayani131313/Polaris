@@ -26,11 +26,11 @@ describe('LoginPage', () => {
 
   it('shows the sample emails and the shared password', () => {
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('himanshubhayani1313@gmail.com');
-    expect(text).toContain('skraamkumar@gmail.com');
-    expect(text).toContain('janarthananmanick93@gmail.com');
+    expect(text).toContain('himanshu@acme.test');
+    expect(text).toContain('ram@acme.test');
+    expect(text).toContain('jana@acme.test');
     expect(text).toContain(DEMO_PASSWORD);
-    expect(fixture.componentInstance.email).toBe('himanshubhayani1313@gmail.com');
+    expect(fixture.componentInstance.email).toBe('himanshu@acme.test');
   });
 
   it('signs in with the typed email and password', () => {
@@ -44,13 +44,14 @@ describe('LoginPage', () => {
   });
 
   it('a person button uses the shared password', () => {
-    fixture.componentInstance.choose('skraamkumar@gmail.com');
+    fixture.componentInstance.choose('ram@acme.test');
 
-    expect(signIn).toHaveBeenCalledWith('skraamkumar@gmail.com');
+    expect(signIn).toHaveBeenCalledWith('ram@acme.test');
   });
 
   it('shows the sign-in error', () => {
     signIn.and.returnValue(throwError(() => new Error('Email or password is incorrect.')));
+    fixture.componentInstance.password = 'typed-password';
 
     fixture.componentInstance.submit();
     fixture.detectChanges();

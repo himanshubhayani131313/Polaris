@@ -122,12 +122,12 @@ These are the rules the code follows. A new endpoint or screen should match them
 
 | Role | Persona | What they can do |
 |---|---|---|
-| `Car.Initiator` | Quality engineer | Create a draft, edit that draft, open it, comment, and view every CAR |
+| `Car.Initiator` | Quality engineer | Create a draft, edit that draft, open it, and comment. The list shows only CARs they created |
 | `Car.Owner` | Engineer or supervisor assigned to **this** CAR | Create and edit like an initiator, but the list, dashboard, and detail show only CARs assigned to them. Containment, root cause, and corrective action stay on those CARs |
 | `Car.Approver` | Quality manager | The list shows CARs where they are the approver, plus any CAR assigned to them as owner. Close, reject, cancel, and reassign stay on those CARs |
 | Signed in, no role | — | 403 on `/api` |
 
-An initiator still sees every CAR. An owner does not see another owner's CARs. An approver does not see another approver's CARs. `CarWorkflow.CanView` is that check, and a hidden CAR is 404. A user may hold more than one role. Users cannot grant roles to themselves.
+An initiator sees only CARs they created. An owner sees only CARs assigned to them. An approver sees CARs where they are the approver, plus any CAR assigned to them as owner. `CarWorkflow.CanView` is that check, and a hidden CAR is 404. A user may hold more than one role. Users cannot grant roles to themselves.
 
 Owner and approver **pickers** in the UI show only people who hold that role. The server still allows an approver to be stored as an owner (`HasOwnerRights` is Owner or Approver), which keeps older rows valid.
 
@@ -173,15 +173,15 @@ One sign-in method: **local email and password**. Google, personal Microsoft acc
 | Anonymous | Fallback policy requires an authenticated user. `/health`, `/health/ready`, OpenAPI, and login are the exceptions |
 | Cache | API responses send `Cache-Control: no-store`. The interceptor sends `Cache-Control: no-cache` |
 
-The demo password and the JWT signing key live in `src/Car.Api/appsettings.json` so every teammate can run the API without a secret store. The signing key must be at least 32 characters. The API reads it at startup and refuses to boot if it is missing or short.
+The demo password and the JWT signing key are in `src/Car.Api/appsettings.json`, so a teammate can clone the repo and run it. Startup inserts any demo user that is missing. It does not delete users or roles that are already there, and it does not change an existing password.
 
 Shared demo password: `CarDemo-2026!`
 
 | Email | Name | Role |
 |---|---|---|
-| himanshubhayani1313@gmail.com | Himanshu | Car.Initiator |
-| skraamkumar@gmail.com | Ram | Car.Owner |
-| janarthananmanick93@gmail.com | Jana | Car.Approver |
+| himanshu@acme.test | Himanshu | Car.Initiator |
+| ram@acme.test | Ram | Car.Owner |
+| jana@acme.test | Jana | Car.Approver |
 | initiator-a@acme.test, initiator-b@acme.test | Initiator A / B | Car.Initiator |
 | owner-a@acme.test, owner-b@acme.test, owner-c@acme.test | Owner A / B / C | Car.Owner |
 | approver-a@acme.test, approver-b@acme.test | Approver A / B | Car.Approver |
@@ -359,7 +359,7 @@ dotnet ef database update --project src/Car.Infrastructure --startup-project src
 | Topic | Decision | Why |
 |---|---|---|
 | Sign-in | Local email and password, JWT bearer | Works without a Google or Microsoft app registration. Meets "one sign-in method" and "no Entra" |
-| Secrets for the demo | Password and signing key in `appsettings.json` | Every teammate can run the API. SQL credentials stay in gitignored `appsettings.Local.json` |
+| Secrets for the demo | Password and signing key in `appsettings.json` | A cloned repo runs and seeds users without extra setup. SQL credentials stay in gitignored `appsettings.Local.json` |
 | Database | SQL Server `CarDb` | Required stack. SQLite was the other allowed option |
 | EF Core | 10.0.11 | Matches .NET 10 |
 | Startup migration | On in Development only | Same idea as a local API that migrates when the developer starts it, and stays quiet otherwise |

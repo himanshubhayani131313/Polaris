@@ -46,7 +46,7 @@ src/styles.scss             layout, density, the two-column detail
 
 **Labels live in one file.** Status names, plants, sources, and severities are in `src/app/data/demo-data.ts`. The screen does not invent a second spelling of `RootCauseAnalysis`.
 
-**Styles are global and dense.** `styles.scss` is the only stylesheet. The detail layout is a grid (`detail-main` / `detail-side`) that becomes one column under 900px. Status is a word, not colour alone. The login page prints the shared password and every demo email so a walkthrough does not depend on a separate cheat sheet.
+**Styles are global and dense.** `styles.scss` is the only stylesheet. The detail layout is a grid (`detail-main` / `detail-side`) that becomes one column under 900px. Status is a word, not colour alone. The login page prints the shared password and every demo email.
 
 ## Routes
 
@@ -90,7 +90,7 @@ The detail page is two columns:
 | Upload / download / remove | `/api/v1/cars/{id}/attachments` |
 | Notification list | `GET /api/v1/cars/{id}/notifications` |
 
-The shared demo password is in `src/app/core/demo-password.ts` (`CarDemo-2026!`). The login form defaults to `himanshubhayani1313@gmail.com` and shows the password in clear text so a demo audience can see it. The person buttons call `signIn(email)` with that same password.
+The login form defaults to `himanshu@acme.test` and shows `CarDemo-2026!`. A person button signs in with that email and the same password.
 
 ## Tests
 
@@ -98,7 +98,7 @@ Specs sit next to the page they cover.
 
 | File | What it locks |
 |---|---|
-| `pages/login.spec.ts` | The three named emails, the shared password, default email, form sign-in, one-click sign-in, and a failed login message |
+| `pages/login.spec.ts` | The demo emails, the shared password, form sign-in, one-click sign-in, and a failed login message |
 | `pages/car-list.spec.ts` | Search, sort, and page from the query string, and the owner filter limited to `Car.Owner` |
 | `pages/car-form.spec.ts` | The create dialog's required fields and who appears as owner and approver |
 | `pages/car-detail.spec.ts` | Owner and approver menus stay separate, a blank comment is not posted, a trimmed comment is posted, and reassign stops when the CAR is Closed |

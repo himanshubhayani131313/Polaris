@@ -117,9 +117,12 @@
         <textarea [value]="notes() || item.verificationNotes" (input)="notes.set($any($event.target).value)" rows="3"></textarea>
       </label>
     }
+    @if (has('reject')) {
+      <p>Sending it back returns the CAR to the owner at Corrective action. The owner updates the fix and submits it again.</p>
+    }
     @if (has('reject') || has('cancel')) {
       <label>
-        Comment
+        {{ has('reject') ? 'Reason for sending it back' : 'Comment' }}
         <textarea [value]="comment()" (input)="comment.set($any($event.target).value)" rows="2"></textarea>
       </label>
     }
@@ -134,22 +137,22 @@
       @if (has('to-corrective')) { <button type="button" class="primary" (click)="run('to-corrective')">Record the fix</button> }
       @if (has('to-verification')) { <button type="button" class="primary" (click)="run('to-verification')">Send for verification</button> }
       @if (has('close')) { <button type="button" class="primary" (click)="run('close')">Close</button> }
-      @if (has('reject')) { <button type="button" (click)="run('reject')">Reject</button> }
+      @if (has('reject')) { <button type="button" (click)="run('reject')">Send back to owner</button> }
       @if (has('cancel')) { <button type="button" class="danger" (click)="run('cancel')">Cancel</button> }
     </div>
 
     @if (canReassign()) {
       <form class="reassign" (submit)="$event.preventDefault(); reassign()">
         <label>
-          Change owner
-          <select [value]="nextOwner()" (change)="nextOwner.set($any($event.target).value)">
+          {{ item.status === 'Verification' ? 'Owner who should take it back' : 'Change owner' }}
+          <select [ngModel]="nextOwner()" (ngModelChange)="nextOwner.set($event)" name="nextOwner">
             <option value="">Select</option>
             @for (owner of owners(); track owner.id) {
               <option [value]="owner.id">{{ owner.displayName }}</option>
             }
           </select>
         </label>
-        <button type="submit">Assign</button>
+        <button type="submit">{{ item.status === 'Verification' ? 'Send back to owner' : 'Assign' }}</button>
       </form>
     }
   </section>

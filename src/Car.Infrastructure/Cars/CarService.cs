@@ -170,7 +170,7 @@ public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INo
     {
         var car = await db.Cars.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new CarRequestException(404, "CAR not found.", "CAR not found.");
-        if (!CarWorkflow.CanView(actor, car.OwnerId, car.ApproverId))
+        if (!CarWorkflow.CanView(actor, car.InitiatorId, car.OwnerId, car.ApproverId))
             throw new CarRequestException(404, "CAR not found.", "CAR not found.");
         if (!CarWorkflow.CanComment(car.Status))
             throw new CarRequestException(400, "Comments are closed once a CAR is Closed or Cancelled.");
@@ -213,7 +213,7 @@ public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INo
     {
         var car = await db.Cars.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new CarRequestException(404, "CAR not found.", "CAR not found.");
-        if (!CarWorkflow.CanView(actor, car.OwnerId, car.ApproverId))
+        if (!CarWorkflow.CanView(actor, car.InitiatorId, car.OwnerId, car.ApproverId))
             throw new CarRequestException(404, "CAR not found.", "CAR not found.");
         var history = await db.CarHistory.AsNoTracking()
             .Where(item => item.CarId == id)
@@ -241,14 +241,14 @@ public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INo
 
     private static IQueryable<CorrectiveActionRequest> Visible(IQueryable<CorrectiveActionRequest> cars, Actor actor)
     {
-        if (actor.IsInitiator)
-            return cars;
         var userId = actor.UserId;
+        var initiator = actor.IsInitiator;
         var owner = actor.IsOwner;
         var approver = actor.IsApprover;
-        if (!owner && !approver)
+        if (!initiator && !owner && !approver)
             return cars.Where(car => false);
         return cars.Where(car =>
+            (initiator && car.InitiatorId == userId) ||
             (owner && car.OwnerId == userId) ||
             (approver && (car.ApproverId == userId || car.OwnerId == userId)));
     }
@@ -354,7 +354,7 @@ public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INo
     {
         var car = await db.Cars.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new CarRequestException(404, "CAR not found.", "CAR not found.");
-        if (!CarWorkflow.CanView(actor, car.OwnerId, car.ApproverId))
+        if (!CarWorkflow.CanView(actor, car.InitiatorId, car.OwnerId, car.ApproverId))
             throw new CarRequestException(404, "CAR not found.", "CAR not found.");
         return car;
     }

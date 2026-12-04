@@ -22,9 +22,9 @@ public sealed record TransitionDecision(bool Allowed, string? Reason)
 
 public static class CarWorkflow
 {
-    public static bool CanView(Actor actor, Guid? ownerId, Guid? approverId)
+    public static bool CanView(Actor actor, Guid initiatorId, Guid? ownerId, Guid? approverId)
     {
-        if (actor.IsInitiator)
+        if (actor.IsInitiator && initiatorId == actor.UserId)
             return true;
         if (actor.IsOwner && ownerId == actor.UserId)
             return true;

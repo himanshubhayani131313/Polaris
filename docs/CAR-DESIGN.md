@@ -55,7 +55,7 @@ Dashboard charts, then list filters, then the Teams overdue digest, then the due
 
 | Role | Persona | Allowed |
 |---|---|---|
-| `Car.Initiator` | Quality engineer | Create a CAR. Edit and open only drafts they created. View every CAR. |
+| `Car.Initiator` | Quality engineer | Create a CAR. Edit and open only drafts they created. View only CARs they created. |
 | `Car.Owner` | Engineer or supervisor assigned to this CAR | Create and edit like an initiator. View, and record containment, root cause, and corrective action, only on CARs assigned to them. |
 | `Car.Approver` | Quality manager | View CARs where they are the approver, and CARs assigned to them as owner. Close, reject, cancel, or reassign those CARs. |
 | Signed in, no role | — | 403 on every `/api/*` route. |
@@ -66,7 +66,7 @@ Attachment rights:
 
 | Action | Who |
 |---|---|
-| View and download | Initiator (every CAR), the assigned owner, or the assigned approver |
+| View and download | The initiator who created it, the assigned owner, or the assigned approver |
 | Add | Initiator of that CAR, assigned owner, or any approver, and only while the CAR is not Closed or Cancelled |
 | Remove | The uploader or any approver, and only while the CAR is not Closed or Cancelled |
 
@@ -397,7 +397,7 @@ Recipients come from the user row on the server. `INotificationRedirect` replace
 | Anonymous `/api` | Denied. 401 |
 | No CAR role | 403 from `ApiRoleGate` |
 | Lockout | 5 failures, then 5 minutes |
-| Secrets | Demo password and JWT signing key in `src/Car.Api/appsettings.json`, committed for this team |
+| Secrets | Demo password and JWT signing key are in `appsettings.json` so every machine can seed and sign in |
 | Logging | Do not log cookies, tokens, or the body of long text fields |
 | Errors | ProblemDetails. No stack trace |
 | Identity source | Cookie claims. Resource checks use that user id against initiator and owner |

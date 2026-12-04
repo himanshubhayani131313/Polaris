@@ -150,7 +150,7 @@ public sealed class AttachmentsController(CarDbContext db, IAttachmentStore stor
             User.IsInRole(CarRoles.Initiator),
             User.IsInRole(CarRoles.Owner),
             User.IsInRole(CarRoles.Approver));
-        return car is not null && CarWorkflow.CanView(actor, car.OwnerId, car.ApproverId) ? car : null;
+        return car is not null && CarWorkflow.CanView(actor, car.InitiatorId, car.OwnerId, car.ApproverId) ? car : null;
     }
 
     private bool CanAdd(CorrectiveActionRequest car, Guid userId) =>

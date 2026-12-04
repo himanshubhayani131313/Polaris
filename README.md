@@ -17,7 +17,7 @@ The design we implement from is `docs/CAR-DESIGN.md`. The Polaris source rules l
 | Contract | OpenAPI generated from the API | `GET /openapi/v1.json` |
 | Errors | RFC 9457 ProblemDetails | 400, 401, 403, 404, 409. No stack traces to the browser |
 | Time | `TimeProvider` | Due dates and reminders do not call `DateTime.Now` directly |
-| Secrets | `dotnet user-secrets` | No passwords, keys, or connection secrets in source |
+| Secrets | `src/Car.Api/appsettings.json` | Demo password and JWT signing key are committed so every teammate has them |
 
 The solution file is `Car.slnx`.
 
@@ -97,12 +97,7 @@ One sign-in method is implemented: **local email and password**. Google and pers
 | No role | `ApiRoleGate` returns 403 for any `/api/*` request whose token has none of the three CAR roles |
 | API clients | A missing or invalid token returns **401**, not an HTML redirect |
 
-The demo password and the JWT signing key are set only in user-secrets:
-
-```powershell
-dotnet user-secrets set "Seed:DemoPassword" "<password from the team lead>" --project src/Car.Api
-dotnet user-secrets set "Jwt:SigningKey" "<at least 32 random characters>" --project src/Car.Api
-```
+The demo password and the JWT signing key are in `src/Car.Api/appsettings.json`. On startup the API inserts any missing demo user into that machine's `CarDb` and hashes `Seed:DemoPassword` (`CarDemo-2026!`). An email that is already there is left unchanged. Login signs the token with `Jwt:SigningKey`, and every later request checks that same key. `notBefore` is the current UTC time and the token expires 8 hours later. Validation allows the clocks to differ by up to 1 minute.
 
 Demo accounts:
 
@@ -247,10 +242,10 @@ Prerequisites already on this machine: .NET SDK (projects target `net10.0`), Nod
 ```powershell
 cd "D:\HCL Hackathon"
 dotnet ef database update --project src/Car.Infrastructure --startup-project src/Car.Api
-dotnet user-secrets set "Seed:DemoPassword" "<password from the team lead>" --project src/Car.Api
-dotnet user-secrets set "Jwt:SigningKey" "<at least 32 random characters>" --project src/Car.Api
 dotnet run --project src/Car.Api --launch-profile http
 ```
+
+No secret setup step. `appsettings.json` already has the signing key and the demo password. The first startup inserts any missing demo user into local `CarDb`. Tokens last 8 hours.
 
 Second terminal:
 
@@ -267,7 +262,7 @@ npm start
 | Readiness (database reachable) | http://localhost:5252/health/ready |
 | OpenAPI | http://localhost:5252/openapi/v1.json |
 
-The `http` profile is what the Angular proxy uses, so sign-in works on localhost without a browser certificate prompt. HTTPS redirection is enabled. The `https` profile listens on `https://localhost:7135` as well.
+The `http` profile is what the Angular proxy uses, so sign-in works on localhost without a browser certificate prompt. In Development the API does not redirect that HTTP call to HTTPS, so the browser stays on port 4200. The `https` profile still listens on `https://localhost:7135`. A page on `http://localhost:4200` may call that port; the API allows that origin, including the login preflight.
 
 First startup inserts the eight users. A later startup does not reset them and does not reset CARs.
 

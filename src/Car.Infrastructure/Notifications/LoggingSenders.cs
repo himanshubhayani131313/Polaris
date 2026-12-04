@@ -7,7 +7,10 @@ public sealed class LoggingEmailSender(ILogger<LoggingEmailSender> logger) : IEm
 {
     public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
-        logger.LogInformation("Email queued for delivery to {Recipient} with subject {Subject}.", message.To, message.Subject);
+        logger.LogInformation(
+            "Email recorded for {Recipient} with subject {Subject}. Azure Communication Services is not configured, so it was not handed to a mailbox.",
+            message.To,
+            message.Subject);
         return Task.CompletedTask;
     }
 }

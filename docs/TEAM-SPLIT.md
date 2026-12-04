@@ -2,7 +2,7 @@
 
 The solution, database, sign-in, workflow rules, and Angular shell are already in place. Each person owns the files below and does not edit another person's files.
 
-Shared password is not in git. The team lead sets `Seed:DemoPassword` with `dotnet user-secrets`.
+Shared password is `CarDemo-2026!` in `src/Car.Api/appsettings.json` (`Seed:DemoPassword`). The API inserts each demo user into the local database on startup when that email is not already there.
 
 Demo users (already seeded after the API starts):
 
@@ -127,7 +127,6 @@ Replace the placeholder routes in `web/src/app`. Keep sign-in, the header, and t
 ```powershell
 cd "D:\HCL Hackathon"
 dotnet ef database update --project src/Car.Infrastructure --startup-project src/Car.Api
-dotnet user-secrets set "Seed:DemoPassword" "<team lead password>" --project src/Car.Api
 dotnet run --project src/Car.Api --launch-profile http
 ```
 

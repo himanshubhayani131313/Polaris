@@ -1,4 +1,5 @@
 using Car.Application.Abstractions;
+using Car.Application.Notifications;
 using Car.Domain.Cars;
 using Car.Domain.Notifications;
 using Car.Infrastructure.Persistence;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Car.Api.Notifications;
 
-public sealed class ReminderRunner(CarDbContext db, INotificationRedirect redirect, TimeProvider clock)
+public sealed class ReminderRunner(CarDbContext db, INotificationRedirect redirect, CarLinks links, TimeProvider clock)
 {
     public async Task<int> RunAsync(CancellationToken cancellationToken)
     {
@@ -66,7 +67,7 @@ public sealed class ReminderRunner(CarDbContext db, INotificationRedirect redire
             EventType = "OverdueDigest",
             Channel = OutboxChannels.Teams,
             Recipient = "car-demo",
-            PayloadJson = NotificationPayload.Create("OVERDUE", "Daily overdue digest", "High", "Open", today, numbers, "/cars?overdue=yes"),
+            PayloadJson = NotificationPayload.Create("OVERDUE", "Daily overdue digest", "High", "Open", today, numbers, links.OverdueList()),
             CreatedAt = clock.GetUtcNow(),
             NextAttemptAt = clock.GetUtcNow(),
             DedupKey = dedupKey
@@ -82,7 +83,7 @@ public sealed class ReminderRunner(CarDbContext db, INotificationRedirect redire
             EventType = eventType,
             Channel = channel,
             Recipient = recipient,
-            PayloadJson = NotificationPayload.Create(car.Number, car.Title, car.Severity.ToString(), car.Status.ToString(), car.DueDate, whatChanged, $"/cars/{car.Id}"),
+            PayloadJson = NotificationPayload.Create(car.Number, car.Title, car.Severity.ToString(), car.Status.ToString(), car.DueDate, whatChanged, links.Car(car.Id)),
             CreatedAt = clock.GetUtcNow(),
             NextAttemptAt = clock.GetUtcNow(),
             DedupKey = dedupKey

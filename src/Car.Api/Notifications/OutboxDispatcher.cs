@@ -1,4 +1,5 @@
 using Car.Application.Abstractions;
+using Car.Application.Notifications;
 using Car.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -46,7 +47,10 @@ public sealed class OutboxDispatcher(
                 if (row.Channel == OutboxChannels.Teams)
                     await teams.PostAsync(new TeamsCard(row.EventType, row.PayloadJson), cancellationToken);
                 else
-                    await email.SendAsync(new EmailMessage(row.Recipient, $"CAR {row.EventType}", row.PayloadJson), cancellationToken);
+                {
+                    var (subject, html) = EmailBody.FromPayload(row.PayloadJson, row.EventType);
+                    await email.SendAsync(new EmailMessage(row.Recipient, subject, html), cancellationToken);
+                }
                 row.SentAt = clock.GetUtcNow();
                 row.LastError = null;
             }

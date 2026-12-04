@@ -1,4 +1,5 @@
 using Car.Application.Abstractions;
+using Car.Application.Notifications;
 using Car.Application.Cars;
 using Car.Domain.Audit;
 using Car.Domain.Cars;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Car.Infrastructure.Cars;
 
-public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INotificationRedirect redirect, CarIdempotencyStore idempotency, TimeProvider clock) : ICarService
+public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INotificationRedirect redirect, CarLinks links, CarIdempotencyStore idempotency, TimeProvider clock) : ICarService
 {
     private static readonly string[] Plants = ["Acme Rockets - Plant 1", "Acme Rockets - Plant 2"];
 
@@ -482,7 +483,7 @@ public sealed class CarService(CarDbContext db, ICarNumberAllocator numbers, INo
             EventType = eventType,
             Channel = channel,
             Recipient = recipient,
-            PayloadJson = NotificationPayload.Create(car.Number, car.Title, car.Severity.ToString(), car.Status.ToString(), car.DueDate, whatChanged, $"/cars/{car.Id}"),
+            PayloadJson = NotificationPayload.Create(car.Number, car.Title, car.Severity.ToString(), car.Status.ToString(), car.DueDate, whatChanged, links.Car(car.Id)),
             CreatedAt = clock.GetUtcNow(),
             NextAttemptAt = clock.GetUtcNow(),
             DedupKey = dedupKey

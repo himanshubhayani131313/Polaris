@@ -35,7 +35,7 @@ public sealed class JwtTokenIssuer(IConfiguration configuration)
     {
         var key = configuration["Jwt:SigningKey"];
         if (string.IsNullOrWhiteSpace(key) || Encoding.UTF8.GetByteCount(key) < 32)
-            throw new InvalidOperationException("Jwt:SigningKey must be set in user-secrets and be at least 32 characters.");
+            throw new InvalidOperationException("Jwt:SigningKey must be set in appsettings.json and be at least 32 characters.");
         return Encoding.UTF8.GetBytes(key);
     }
 

@@ -13,8 +13,14 @@ import { USERS, roleLabel } from './data/demo-data';
 export class App {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  readonly people = USERS;
   readonly roleLabel = roleLabel;
+
+  get people() {
+    const current = this.auth.user();
+    if (current && !USERS.some((person) => person.email === current.email))
+      return [current, ...USERS];
+    return USERS;
+  }
 
   switchPerson(email: string): void {
     if (email === this.auth.user()?.email) return;

@@ -67,7 +67,7 @@
     <select [(ngModel)]="ownerId" name="ownerId">
       <option value="">Select</option>
       @for (owner of owners(); track owner.id) {
-        <option [value]="owner.id">{{ owner.displayName }}</option>
+        <option [value]="owner.id">{{ owner.displayName }} · {{ owner.email }}</option>
       }
     </select>
   </label>
@@ -76,7 +76,7 @@
     <select [(ngModel)]="approverId" name="approverId">
       <option value="">Select</option>
       @for (approver of approvers(); track approver.id) {
-        <option [value]="approver.id">{{ approver.displayName }}</option>
+        <option [value]="approver.id">{{ approver.displayName }} · {{ approver.email }}</option>
       }
     </select>
   </label>

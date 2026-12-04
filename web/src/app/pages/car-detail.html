@@ -1,0 +1,171 @@
+@if (!allowed()) {
+  <section class="blocked">
+    <h1>No access</h1>
+    <p>This person has no CAR role. The CAR stays closed.</p>
+  </section>
+} @else if (car(); as item) {
+  <p class="crumb"><a routerLink="/cars">CARs</a> / {{ item.number }}</p>
+  <ol class="rail">
+    @for (stage of flow; track stage) {
+      <li [class.done]="item.status !== 'Cancelled' && flowIndex(stage) < flowIndex(item.status)" [class.now]="stage === item.status">
+        {{ labels[stage] }}
+      </li>
+    }
+  </ol>
+  @if (item.status === 'Cancelled') {
+    <p class="banner">Cancelled. This CAR stops here.</p>
+  }
+
+  <header class="page-head">
+    <div>
+      <h1>{{ item.title }}</h1>
+      <p class="meta-line">
+        <span class="badge">{{ labels[item.status] }}</span>
+        <span class="badge">{{ item.severity }}</span>
+        @if (isOverdue(item)) { <span class="badge warn">Overdue</span> }
+      </p>
+    </div>
+  </header>
+
+  <dl class="facts">
+    <div><dt>Number</dt><dd>{{ item.number }}</dd></div>
+    <div><dt>Plant</dt><dd>{{ item.plant }}</dd></div>
+    <div><dt>Line</dt><dd>{{ item.line || '—' }}</dd></div>
+    <div><dt>Part</dt><dd>{{ item.partNumber || '—' }}</dd></div>
+    <div><dt>Source</dt><dd>{{ item.source }}</dd></div>
+    <div><dt>Due</dt><dd>{{ item.dueDate ? (item.dueDate | date: 'd MMM y') : '—' }}</dd></div>
+    <div><dt>Raised by</dt><dd>{{ personName(item.initiatorId) }}</dd></div>
+    <div><dt>Owner</dt><dd>{{ personName(item.ownerId) }}</dd></div>
+    <div><dt>Approver</dt><dd>{{ personName(item.approverId) }}</dd></div>
+  </dl>
+
+  <p class="description">{{ item.description }}</p>
+
+  @if (message()) {
+    <p class="error">{{ message() }}</p>
+  }
+
+  <section class="panel">
+    <h2>This step</h2>
+    @if (item.status === 'Closed') {
+      <p>The manager accepted the fix. Nothing else can change.</p>
+    } @else if (item.status === 'Cancelled') {
+      <p>An approver stopped this CAR. It cannot be reopened.</p>
+    } @else if (!actions().length) {
+      <p>You can read this CAR. The next step belongs to {{ item.status === 'Verification' ? personName(item.approverId) : personName(item.ownerId) }}.</p>
+    }
+
+    @if (has('to-root-cause')) {
+      <label>
+        Containment — what is holding the problem right now
+        <textarea [value]="containment() || item.containmentAction" (input)="containment.set($any($event.target).value)" rows="3"></textarea>
+      </label>
+    }
+    @if (has('to-corrective')) {
+      <label>
+        Root cause — why it happened
+        <textarea [value]="cause() || item.rootCause" (input)="cause.set($any($event.target).value)" rows="3"></textarea>
+      </label>
+    }
+    @if (has('to-verification')) {
+      <label>
+        Corrective action — the permanent fix
+        <textarea [value]="plan() || item.correctiveActionPlan" (input)="plan.set($any($event.target).value)" rows="3"></textarea>
+      </label>
+    }
+    @if (has('close')) {
+      <label>
+        Verification notes
+        <textarea [value]="notes() || item.verificationNotes" (input)="notes.set($any($event.target).value)" rows="3"></textarea>
+      </label>
+    }
+    @if (has('reject') || has('cancel')) {
+      <label>
+        Comment
+        <textarea [value]="comment()" (input)="comment.set($any($event.target).value)" rows="2"></textarea>
+      </label>
+    }
+
+    <div class="actions">
+      @if (has('open')) { <button type="button" class="primary" (click)="run('open')">Open</button> }
+      @if (has('start-containment')) { <button type="button" class="primary" (click)="run('start-containment')">Start containment</button> }
+      @if (has('to-root-cause')) { <button type="button" class="primary" (click)="run('to-root-cause')">Record root cause</button> }
+      @if (has('to-corrective')) { <button type="button" class="primary" (click)="run('to-corrective')">Record the fix</button> }
+      @if (has('to-verification')) { <button type="button" class="primary" (click)="run('to-verification')">Send for verification</button> }
+      @if (has('close')) { <button type="button" class="primary" (click)="run('close')">Close</button> }
+      @if (has('reject')) { <button type="button" (click)="run('reject')">Reject</button> }
+      @if (has('cancel')) { <button type="button" class="danger" (click)="run('cancel')">Cancel</button> }
+    </div>
+
+    @if (canReassign()) {
+      <form class="reassign" (submit)="$event.preventDefault(); reassign()">
+        <label>
+          Change owner
+          <select [value]="nextOwner()" (change)="nextOwner.set($any($event.target).value)">
+            <option value="">Select</option>
+            @for (owner of owners; track owner.id) {
+              <option [value]="owner.id">{{ owner.displayName }}</option>
+            }
+          </select>
+        </label>
+        <button type="submit">Assign</button>
+      </form>
+    }
+  </section>
+
+  <section class="panel">
+    <h2>Record so far</h2>
+    <dl class="record">
+      <div><dt>Containment</dt><dd>{{ item.containmentAction || '—' }}</dd></div>
+      <div><dt>Root cause</dt><dd>{{ item.rootCause || '—' }}</dd></div>
+      <div><dt>Corrective action</dt><dd>{{ item.correctiveActionPlan || '—' }}</dd></div>
+      <div><dt>Verification</dt><dd>{{ item.verificationNotes || '—' }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>Files</h2>
+    @if (item.status !== 'Closed' && item.status !== 'Cancelled') {
+      <label class="file">
+        Add a file
+        <input type="file" (change)="addFile($event)" />
+      </label>
+    }
+    @if (!files().length) {
+      <p>No files on this CAR.</p>
+    } @else {
+      <ul class="files">
+        @for (file of files(); track file.id) {
+          <li>
+            <span>{{ file.fileName }}</span>
+            <span>{{ size(file.sizeBytes) }} · {{ personName(file.uploadedBy) }} · {{ file.uploadedAt | date: 'd MMM y, HH:mm' }}</span>
+            <button type="button" (click)="download(file.fileName)">Download</button>
+            @if (item.status !== 'Closed' && item.status !== 'Cancelled') {
+              <button type="button" (click)="removeFile(file.id)">Remove</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="panel">
+    <h2>History</h2>
+    <ol class="history">
+      @for (row of item.history; track $index) {
+        <li>
+          <strong>{{ row.action }}</strong>
+          <span>{{ row.detail }}</span>
+          <span>{{ personName(row.userId) }} · {{ row.at | date: 'd MMM y, HH:mm' }}</span>
+          @if (row.comment) { <span class="comment">{{ row.comment }}</span> }
+        </li>
+      }
+    </ol>
+  </section>
+} @else {
+  <section class="blocked">
+    <h1>CAR not found</h1>
+    <p>That number is not in the sample.</p>
+    <a routerLink="/cars">Back to the list</a>
+  </section>
+}

@@ -1,63 +1,135 @@
 # CAR — Corrective Action Request
 
-A local quality system for Polaris manufacturing. A quality engineer raises a nonconformance, an assigned owner contains it and removes the cause, and an approver verifies the fix before the request can close. Every change is kept in an audit history the application cannot edit.
+A local quality system for a manufacturing plant. A quality engineer raises a nonconformance, the assigned owner contains it and removes the cause, and an approver verifies the fix before the request can close. The server enforces the workflow. Every change is stored in an audit history the application cannot edit.
 
-The design we implement from is `docs/CAR-DESIGN.md`. The Polaris source rules live in `polaris-usecase-docs`. This file is how to run the app. Demo data is synthetic (**Acme Rockets** only). No real Polaris plant, part, person, or email is used.
+This repository is the hackathon build for that product. Demo data is synthetic (**Acme Rockets**). Plants, parts, and the `@acme.test` people are not real Polaris records. Three named demo logins were added so a live walkthrough can sign in as a real person.
 
-## 1. Technology stack
+| Read next | What it covers |
+|---|---|
+| [src/Car.Api/README.md](src/Car.Api/README.md) | API layers, request pipeline, security, data, notifications |
+| [web/README.md](web/README.md) | Angular structure, screens, and how the UI stays behind the API |
+| [docs/CAR-DESIGN.md](docs/CAR-DESIGN.md) | Accepted product design. If code and this spec disagree, the spec wins until a decision is recorded |
+| [design/](design/) | Flowchart, every route, every table |
+| [polaris-usecase-docs/docs](polaris-usecase-docs/docs) | Vision, requirements, architecture rules, and evaluation criteria. Those files are the source. This build does not edit them |
 
-| Layer | Choice | Version / note |
+---
+
+## 1. Technology
+
+| Layer | Choice | Version |
 |---|---|---|
-| API | ASP.NET Core, controllers | .NET 10 (`net10.0`) |
-| Language | C# | Nullable reference types on |
-| ORM | Entity Framework Core SQL Server | **10.0.11**, pinned. EF Core 11 targets .NET 11 and does not install on this app |
-| Database | SQL Server on this laptop | Database name `CarDb`, Windows authentication |
-| UI | Angular, standalone components | **20.3** |
-| Tests | xUnit | `tests/Car.Domain.Tests` today; API tests are added beside them |
-| Contract | OpenAPI generated from the API | `GET /openapi/v1.json` |
-| Errors | RFC 9457 ProblemDetails | 400, 401, 403, 404, 409. No stack traces to the browser |
-| Time | `TimeProvider` | Due dates and reminders do not call `DateTime.Now` directly |
-| Secrets | `src/Car.Api/appsettings.json` | Demo password and JWT signing key are committed so every teammate has them |
+| API | ASP.NET Core controllers | .NET 10 (`net10.0`) |
+| Language | C# | Nullable reference types on, implicit usings on |
+| ORM | Entity Framework Core, SQL Server provider | **10.0.11**, pinned. EF Core 11 targets .NET 11 and does not install on this app |
+| Database | SQL Server | Database `CarDb`. Each machine supplies its own server and login |
+| Auth | JWT bearer, HS256 | `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.15 |
+| Passwords | ASP.NET Core `PasswordHasher` | `Microsoft.Extensions.Identity.Core` 10.0.11 |
+| Contract | OpenAPI from the API, Swagger UI | `Microsoft.AspNetCore.OpenApi` 10.0.15, `Swashbuckle.AspNetCore.SwaggerUI` 11.0.1 |
+| Errors | RFC 9457 Problem Details | 400, 401, 403, 404, 409, 429. No stack trace to the browser |
+| Health | ASP.NET health checks | `/health` liveness, `/health/ready` database |
+| Email | Azure Communication Services when configured | `Azure.Communication.Email` 1.1.0, `Azure.Identity` 1.17.1. Otherwise a logging sender |
+| UI | Angular standalone components, signals | **20.3** (`@angular/cli` 20.3.43) |
+| UI language | TypeScript | ~5.9, strict via the Angular tsconfig |
+| UI tests | Jasmine + Karma | Chrome headless |
+| API tests | xUnit | Domain suite and API suite |
+| Time | `TimeProvider` | Due dates and reminders do not call `DateTime.Now` |
 
 The solution file is `Car.slnx`.
 
 ```
-src/Car.Domain            workflow, file rules, entities. No ASP.NET and no EF
-src/Car.Application       use-case contracts and DTOs
-src/Car.Infrastructure    EF Core, SQL Server, file store, email/Teams stand-ins, seed
-src/Car.Api               HTTP, JWT sign-in, OpenAPI, health
+src/Car.Domain            workflow, file rules, entities. No ASP.NET. No EF
+src/Car.Application       use-case contracts, DTOs, notification payload shape
+src/Car.Infrastructure    EF Core, SQL Server, file store, email/Teams, seed
+src/Car.Api               HTTP, JWT, OpenAPI, health, outbox dispatcher
 web/                      Angular 20
-tests/Car.Domain.Tests    workflow and file-rule tests
-data/car-seed.csv         the 20 synthetic snapshots
+tests/Car.Domain.Tests    workflow and attachment rules
+tests/Car.Api.Tests       controllers, JWT, lockout, email body
+data/car-seed.csv         20 synthetic CAR snapshots
 ```
 
-Migrations are applied by hand. The API does not migrate the database on startup.
+---
 
-```powershell
-dotnet ef database update --project src/Car.Infrastructure --startup-project src/Car.Api
+## 2. Architecture
+
+Dependency direction is one way. Domain knows nothing about HTTP or SQL. Application knows the domain and defines the ports. Infrastructure implements those ports. The API is the composition root.
+
+```mermaid
+flowchart LR
+  Web["Angular web"] -->|HTTPS JSON + Bearer JWT| Api["Car.Api"]
+  Api --> App["Car.Application"]
+  Api --> Infra["Car.Infrastructure"]
+  App --> Domain["Car.Domain"]
+  Infra --> App
+  Infra --> Sql["SQL Server CarDb"]
+  Infra --> Files["Local attachment folder"]
+  Infra --> Mail["ACS email or log"]
 ```
 
-## 2. Design principles
-
-1. **The workflow is the product.** `CarWorkflow` is the only place that decides which status can follow another, who may press it, and which field is required. The API calls it. The Angular screen does not copy the rules. It shows the `allowedTransitions` list the API returns.
-2. **Domain in the centre.** Workflow and file checks are plain C#. They do not reference ASP.NET Core or EF Core, so they run in milliseconds in unit tests.
-3. **Fail closed.** A signed-in user with no CAR role gets 403 on every `/api/*` route. An unknown transition is rejected. A missing required field is rejected. Nothing is silently overwritten.
-4. **Evidence by default.** Create, field change, transition, and attachment add/remove write a `CarHistory` row in the **same database transaction** as the change. A SQL trigger blocks `UPDATE` and `DELETE` on `CarHistory`.
-5. **One owner, one due date.** A CAR cannot be opened until it has an owner, an approver who holds `Car.Approver`, and a due date of today or later.
-6. **Notifications never block the user.** Outbox rows are written in the same transaction as the business change. A failed email is retried later. It does not roll back the save.
-7. **Synthetic data only.** Plants, parts, and people are Acme Rockets. Addresses are `@acme.test`.
-8. **Local only.** The app runs on this developer machine. There is no hosted deployment.
-
-## 3. Roles and the happy path
-
-| Role | Who they are | What they can do |
+| Project | May reference | Must not reference |
 |---|---|---|
-| `Car.Initiator` | Quality engineer | Create a draft, edit that draft, open it, and view every CAR |
-| `Car.Owner` | Engineer or supervisor assigned to **this** CAR | Everything an initiator can do, plus containment, root cause, and corrective action **on CARs assigned to them** |
-| `Car.Approver` | Quality manager | Everything an owner can do, plus close, reject, cancel, and reassign the owner |
-| Signed-in, no role | — | 403 on `/api/*` |
+| `Car.Domain` | Nothing in this solution | ASP.NET Core, EF Core, Angular |
+| `Car.Application` | `Car.Domain` | EF Core, controllers, SQL |
+| `Car.Infrastructure` | `Car.Application` (and therefore Domain) | Controllers |
+| `Car.Api` | Application and Infrastructure | Business rules copied into a controller |
 
-A user can hold more than one role. Users cannot grant roles to themselves. The eight demo users are inserted by a protected seed when the API starts, and only if the users table is empty.
+The aggregate is `CorrectiveActionRequest` (table `Cars`). It is not named `Car`, because that name collides with the `Car.*` namespaces.
+
+A request crosses the layers like this:
+
+1. `ApiRoleGate` requires a signed-in user with a CAR role on every `/api` route.
+2. The controller reads the JWT claims and builds an `Actor`. It does not trust a user id in the JSON body.
+3. `ICarService` loads the CAR, calls `CarWorkflow`, and saves.
+4. History and notification outbox rows are written in the **same transaction** as the CAR change.
+5. `CarRequestException` becomes Problem Details. An unknown CAR is 404. A stale `rowVersion` is 409.
+
+---
+
+## 3. Coding standards
+
+These are the rules the code follows. A new endpoint or screen should match them.
+
+**Domain in the centre.** Status changes, required fields, and file checks live in `CarWorkflow` and `AttachmentRules`. The API calls them. The Angular screen does not keep a second copy of the rules. It renders `allowedTransitions` from the detail response.
+
+**Fail closed.** A missing or invalid token is 401. A signed-in user with no CAR role is 403 on `/api`. An illegal transition, a missing required field, and a comment on a Closed or Cancelled CAR are rejected. Nothing is silently overwritten.
+
+**Thin controllers.** `CarsController` depends on `ICarService` only. It maps query and body to an application DTO, passes `CancellationToken`, and turns `CarRequestException` into `Problem(...)`. Persistence stays in Infrastructure.
+
+**Contracts are records.** Requests and responses in `CarDtos.cs` are sealed records. JSON is camelCase. The UI types in `car.api.ts` match those names. There is no second hand-written API model on the server.
+
+**One error type for expected failures.** `CarRequestException` carries the HTTP status and a sentence the user can read. Unexpected exceptions fall through to the framework exception handler.
+
+**Nullable reference types are on** in every project. Public methods that need a reason return `TransitionDecision` instead of throwing for a normal refusal.
+
+**Types are sealed.** Services, controllers, entities, and records are `sealed`. Services use primary constructors. Dependencies are registered in `AddCarInfrastructure`, not `new`-ed inside a controller.
+
+**Clock is injected.** `TimeProvider` is registered as `TimeProvider.System`. Tests can move the clock. Production code does not read `DateTime.Now` for due dates or reminders.
+
+**Audit and notifications are part of the write.** A CAR change that cannot write history is rolled back. A failed email is retried from the outbox. It does not roll back the CAR.
+
+**Concurrency is explicit.** `Cars.RowVersion` is a SQL `rowversion`. Updates send the current value. The loser gets 409 and the text "This CAR changed. Reload."
+
+**Numbers are allocated, not guessed.** `CAR-YYYY-NNNN` comes from the SQL sequence `CarNumberSequence`, which starts at 21 so it does not collide with the seed file. The code does not do `MAX + 1`.
+
+**Files are untrusted.** Extension and magic bytes are both checked. The stored name is `{carId}/{attachmentId}`. The user's file name is display text only. Bytes live outside the web root.
+
+**The UI is a client.** Angular calls the API through one service, `CarApi`. The functional interceptor adds `Authorization: Bearer` and `X-Requested-With: CAR`. Role checks on the screen hide buttons. The server still decides.
+
+**Tests name the rule.** A test is named for the behaviour it protects (`Comment_turns_a_closed_car_into_a_400`), and it uses a fake service or the in-memory database. Tests do not send real mail and do not need the live API process.
+
+---
+
+## 4. Roles and workflow
+
+| Role | Persona | What they can do |
+|---|---|---|
+| `Car.Initiator` | Quality engineer | Create a draft, edit that draft, open it, comment, and view every CAR |
+| `Car.Owner` | Engineer or supervisor assigned to **this** CAR | Create and edit like an initiator, but the list, dashboard, and detail show only CARs assigned to them. Containment, root cause, and corrective action stay on those CARs |
+| `Car.Approver` | Quality manager | The list shows CARs where they are the approver, plus any CAR assigned to them as owner. Close, reject, cancel, and reassign stay on those CARs |
+| Signed in, no role | — | 403 on `/api` |
+
+An initiator still sees every CAR. An owner does not see another owner's CARs. An approver does not see another approver's CARs. `CarWorkflow.CanView` is that check, and a hidden CAR is 404. A user may hold more than one role. Users cannot grant roles to themselves.
+
+Owner and approver **pickers** in the UI show only people who hold that role. The server still allows an approver to be stored as an owner (`HasOwnerRights` is Owner or Approver), which keeps older rows valid.
 
 ```
 Draft → Open → Containment → RootCauseAnalysis → CorrectiveAction → Verification → Closed
@@ -76,51 +148,48 @@ Any status except Closed or Cancelled → Cancelled (approver, comment required)
 | Verification → Closed | Any approver | Verification notes |
 | Verification → Corrective action (reject) | Any approver | Comment |
 | Cancel | Any approver | Comment |
+| Comment | Any CAR role | Text. Refused when Closed or Cancelled. Stored as history action `Comment`. No row-version bump |
 
-Closed and Cancelled are final. The approver can reassign the owner on any CAR that is not final.
+Closed and Cancelled are final. The approver can reassign the owner on any CAR that is not final. Only the creator can edit a draft. Only the assigned owner can record containment, root cause, and the corrective plan, and only in that step. Overdue means the due date is before today and the status is not Closed or Cancelled.
 
-Overdue means the due date is before today and the status is not Closed or Cancelled.
+`CarWorkflow.Evaluate` returns a reason string. The API puts that reason in Problem Details. The detail page shows it.
 
-## 4. Authentication
+---
 
-One sign-in method is implemented: **local email and password**. Google and personal Microsoft accounts were not used, because they need an app registration this room does not have. Active Directory / Entra user sign-in is out of scope.
+## 5. Authentication
 
-| Concern | How it is done |
+One sign-in method: **local email and password**. Google, personal Microsoft accounts, and Entra ID are out of scope for this room.
+
+| Concern | How |
 |---|---|
-| Password storage | ASP.NET Core `PasswordHasher` (salted adaptive hash). The plain password is never stored |
-| Session | Signed JWT, HS256, 8 hour expiry. The browser sends `Authorization: Bearer` on each call |
-| Where the user comes from | Claims in the validated token (`sub`, name, email, roles). Never from a user id in the JSON body |
-| Sign-in routes | `POST /auth/login` returns the token, `POST /auth/logout` is local, `GET /auth/me`. These are **outside** `/api/*` |
-| Lockout | 5 failed attempts lock that email for 5 minutes |
-| CSRF | State-changing calls other than login must send header `X-Requested-With`. The Angular interceptor adds it. The token is not a cookie, so another site cannot attach it |
-| Anonymous API | Fallback policy requires an authenticated user. `/health`, `/health/ready`, and OpenAPI are the explicit anonymous exceptions |
-| No role | `ApiRoleGate` returns 403 for any `/api/*` request whose token has none of the three CAR roles |
-| API clients | A missing or invalid token returns **401**, not an HTML redirect |
+| Password storage | `PasswordHasher` (salted adaptive hash). The plain password is never stored |
+| Session | Signed JWT, issuer `car-api`, audience `car-web`, HS256, 8 hours. `notBefore` is UTC now. Clock skew is 1 minute |
+| Claims | `sub`, email, name, and one role claim per role. `MapInboundClaims` is on, so `GET /auth/me` reads `ClaimTypes.NameIdentifier` |
+| Where the caller comes from | The validated token. Never a user id in the body |
+| Routes | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`. These sit **outside** `/api` |
+| Browser | `sessionStorage` key `car.token`. Logout deletes the token and calls logout. The server keeps no server-side session |
+| Lockout | 5 failed attempts lock that email for 5 minutes (429) |
+| CSRF header | State-changing calls other than login must send `X-Requested-With`. The interceptor adds it. The token is not a cookie, so another site cannot attach it |
+| Anonymous | Fallback policy requires an authenticated user. `/health`, `/health/ready`, OpenAPI, and login are the exceptions |
+| Cache | API responses send `Cache-Control: no-store`. The interceptor sends `Cache-Control: no-cache` |
 
-The demo password and the JWT signing key are in `src/Car.Api/appsettings.json`. On startup the API inserts any missing demo user into that machine's `CarDb` and hashes `Seed:DemoPassword` (`CarDemo-2026!`). An email that is already there is left unchanged. Login signs the token with `Jwt:SigningKey`, and every later request checks that same key. `notBefore` is the current UTC time and the token expires 8 hours later. Validation allows the clocks to differ by up to 1 minute.
+The demo password and the JWT signing key live in `src/Car.Api/appsettings.json` so every teammate can run the API without a secret store. The signing key must be at least 32 characters. The API reads it at startup and refuses to boot if it is missing or short.
 
-Demo accounts:
+Shared demo password: `CarDemo-2026!`
 
-| Email | Role |
-|---|---|
-| himanshubhayani1313@gmail.com | Car.Initiator |
-| skraamkumar@gmail.com | Car.Owner |
-| janarthananmanick93@gmail.com | Car.Approver |
-| initiator-a@acme.test, initiator-b@acme.test | Car.Initiator |
-| owner-a@acme.test, owner-b@acme.test, owner-c@acme.test | Car.Owner |
-| approver-a@acme.test, approver-b@acme.test | Car.Approver |
-| norole@acme.test | none |
+| Email | Name | Role |
+|---|---|---|
+| himanshubhayani1313@gmail.com | Himanshu | Car.Initiator |
+| skraamkumar@gmail.com | Ram | Car.Owner |
+| janarthananmanick93@gmail.com | Jana | Car.Approver |
+| initiator-a@acme.test, initiator-b@acme.test | Initiator A / B | Car.Initiator |
+| owner-a@acme.test, owner-b@acme.test, owner-c@acme.test | Owner A / B / C | Car.Owner |
+| approver-a@acme.test, approver-b@acme.test | Approver A / B | Car.Approver |
+| norole@acme.test | No role | none — expect 403 on `/api` |
 
-## 5. Authorization on a CAR
+The login page prints this list and also offers a one-click person picker. Both paths call the same login API.
 
-Role is not enough. The server also checks the resource:
-
-- Only the **creator** can edit a draft and open it.
-- Only the **assigned owner** can record containment, root cause, and the corrective action, and only while the CAR is in that step (`CarWorkflow.CanEdit`).
-- Only an **approver** can close, reject, cancel, or reassign.
-- Attachment download is allowed for any CAR role. Upload is the initiator, the assigned owner, or an approver, and only while the CAR is not Closed or Cancelled. Remove is the uploader or an approver, with the same status rule.
-
-`CarWorkflow.Evaluate` returns a reason string the API turns into ProblemDetails. The UI shows that reason.
+---
 
 ## 6. Data
 
@@ -128,54 +197,43 @@ Role is not enough. The server also checks the resource:
 |---|---|
 | `Users`, `UserRoles` | Application users and the three roles |
 | `Cars` | The request. `RowVersion` is a SQL rowversion |
-| `CarHistory` | Append-only audit |
-| `CarAttachments` | File metadata. The bytes are not in SQL |
+| `CarHistory` | Append-only audit. Trigger `TR_CarHistory_BlockChange` blocks `UPDATE` and `DELETE` |
+| `CarAttachments` | Metadata. The bytes are not in SQL |
 | `NotificationOutbox` | Email and Teams work, with a unique `DedupKey` |
 | `CarNumberSequence` | SQL Server sequence, starts at **21** |
 
-CAR numbers are `CAR-YYYY-NNNN`. The sequence allocates the next number. The code does not do `MAX + 1`. The 20 seed rows use `0001`–`0020`, so the first CAR created in the UI is `CAR-2026-0021`.
+Timestamps are UTC `datetimeoffset`. The due date is a `date`. Indexes cover status, due date, owner, and plant.
 
-Two people saving the same CAR: the second `UPDATE` fails the rowversion check and the API returns **409** with "This CAR changed. Reload." Nothing is merged silently.
+On startup in **Development**, `Database:ApplyMigrationsOnStartup` is true. The API applies pending EF migrations, then inserts any missing demo user and imports seed CARs whose numbers are not already present. A later start does not reset users or CARs. Seed import writes history action `SeedImport` and does not queue notifications. `appsettings.json` leaves the flag false so a non-Development host does not migrate by surprise.
 
-Timestamps are stored as UTC `datetimeoffset`. The due date is a `date`.
+Each developer copies `src/Car.Api/appsettings.Local.example.json` to `appsettings.Local.json` (gitignored) and puts that machine's SQL Server name and credentials there. The file is loaded after the other JSON files. If it is missing, the API uses the localhost Windows-auth connection in `appsettings.json`.
 
-Indexes cover status, due date, owner, and plant, which are the list and dashboard filters.
+Design-time EF (`dotnet ef`) uses `CarDbContextFactory`, which reads the same three JSON files.
 
-## 7. Audit
+---
 
-Every create, field change, transition, comment, and attachment add or remove writes:
-
-- who (user id)
-- when (UTC)
-- action
-- from status and to status, when it is a move
-- field, old value, and new value, when a field changed
-- comment, when reject or cancel
-
-History is inserted in the same transaction as the CAR change. If the history insert fails, the CAR change is rolled back. The trigger `TR_CarHistory_BlockChange` is `INSTEAD OF UPDATE, DELETE` and throws. The application has no update or delete method for history. The detail page shows the timeline newest first.
-
-The seed import writes one history row per CAR with action `SeedImport`. It does not invent a fake step-by-step history.
-
-## 8. Attachments
+## 7. Attachments
 
 | Rule | Value |
 |---|---|
-| Max size | 25 MB, checked by the server |
+| Max size | 25 MB |
 | Max count | 20 files per CAR |
-| Types | JPG, PNG, HEIC, PDF, DOCX, XLSX, PPTX, TXT, CSV |
-| Content check | Extension **and** magic bytes. An `.exe` renamed to `.pdf` is rejected. Text files that start with `MZ` or `PK` are rejected |
-| Store | `%LOCALAPPDATA%\Car\attachments`, outside the web root. Stored name is `{carId}/{attachmentId}`. The user's file name is display text only |
-| Download | Through the API only, after sign-in and a CAR role. `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`. No public link and no SAS link |
-| Remove | Soft delete. The row is hidden and the file stays for audit |
-| Closed / Cancelled | Attachments are read-only |
+| Types | JPG, JPEG, PNG, HEIC, PDF, DOCX, XLSX, PPTX, TXT, CSV. Not DOC, XLS, or PPT |
+| Content check | Extension and magic bytes. An `.exe` renamed to `.pdf` is rejected. Text that starts with `MZ` or `PK` is rejected |
+| Store | `%LOCALAPPDATA%\Car\attachments`, or `Attachments:RootPath` |
+| Download | API only, after a CAR role. `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff` |
+| Remove | Soft delete. The row is hidden. The file stays |
+| Closed / Cancelled | Read-only |
 
-`AttachmentRules` in the domain is the single check. The endpoint calls it. Tests call it with a 25 MB boundary and a renamed executable.
+Upload is the initiator of that CAR, the assigned owner, or any approver, and only when that person can view the CAR. Download follows the same view rule.
 
-## 9. Notifications
+---
 
-The business action and the outbox insert commit together. A background dispatcher sends due rows, sets `SentAt`, or records `LastError` and retries with back-off. Each logical notification has one `DedupKey` (`event + CAR + recipient`, plus the date for reminders). A provider retry can still deliver twice if the provider accepted the message and the acknowledgement was lost. The app does not claim exactly-once delivery.
+## 8. Notifications
 
-| Event | Email | Teams channel |
+The business action and the outbox insert commit together. `OutboxDispatcher` polls every 5 seconds, takes up to 20 rows, and allows 5 attempts with back-off. A provider failure records `LastError` and retries. It does not undo the CAR.
+
+| Event | Email | Teams |
 |---|---|---|
 | Opened | Owner, approver | Yes |
 | Owner reassigned | New owner | No |
@@ -183,61 +241,82 @@ The business action and the outbox insert commit together. A background dispatch
 | Rejected | Owner | No |
 | Closed | Initiator, owner | Yes |
 | Cancelled | Initiator, owner | Yes |
-| Due soon | Owner, once, 3 days before the due date | No |
-| Overdue | Owner daily. High/Critical also the approver | One daily digest |
+| Due soon | Owner, once, when the due date is today + 3 | No |
+| Overdue | Owner daily. High and Critical also the approver | One daily digest |
 
-The message body contains only CAR number, title, severity, status, due date, what changed, and a localhost link. It never contains the description, root cause, comments, or file bytes.
+The HTML body contains CAR number, title, severity, status, due date, what changed, and a link built from `Notifications:PublicBaseUrl`. It does not contain the description, root cause, comments, or file bytes.
 
-Until Azure Communication Services and a Teams bot are provided, `IEmailSender` and `ITeamsNotifier` are logging stand-ins. They do not contact a real mailbox. If `Notifications:RedirectAllEmailTo` is set, every recipient is replaced with that test mailbox. Seed import does not queue notifications. Reminders run only while this API process is running.
+`Notifications:RedirectAllEmailTo` is `car-demo@acme.test`, so every recipient is replaced before send. The dedup key still uses the original address, so the owner and the approver stay two rows. Teams uses `LoggingTeamsNotifier`.
 
-## 10. API shape
+If `Notifications:AcsEndpoint` and `Notifications:SenderAddress` are both set, `AcsEmailSender` sends through Azure Communication Services with `DefaultAzureCredential`. Otherwise `LoggingEmailSender` records the message and does not hand it to a mailbox. Slack is not used. SMTP is not wired.
 
-All feature routes are under `/api/v1` and require a CAR role. JSON is camelCase. Creating a CAR accepts an `Idempotency-Key` header. Updates and transitions send the current `rowVersion`.
+An approver can queue reminders immediately with `POST /api/v1/admin/reminders/run`.
+
+---
+
+## 9. API surface
+
+All feature routes are under `/api/v1` and require a CAR role.
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/api/v1/cars` | Filter by status, severity, plant, owner, overdue. Sort. Page, max 50 |
-| GET | `/api/v1/cars/{id}` | Detail, history, allowed transitions |
+| GET | `/api/v1/cars` | Filter by status, severity, plant, owner, overdue. `search` matches number, title, and part number. Sort. Page size default 20, max 50 |
 | GET | `/api/v1/cars/summary` | Counts by status, counts by severity, overdue count |
-| POST | `/api/v1/cars` | Create a draft |
+| GET | `/api/v1/cars/{id}` | Detail, history, allowed transitions |
+| POST | `/api/v1/cars` | Create a draft. Optional `Idempotency-Key` |
 | PUT | `/api/v1/cars/{id}` | Edit fields allowed in the current status |
 | POST | `/api/v1/cars/{id}/transitions` | Move status |
+| POST | `/api/v1/cars/{id}/comments` | Add a comment |
 | POST | `/api/v1/cars/{id}/owner` | Approver reassigns the owner |
-| GET | `/api/v1/users` | Id, name, email, roles. Used to pick an owner and an approver |
-| POST | `/api/v1/cars/{id}/attachments` | Upload |
+| GET | `/api/v1/users` | Id, name, email, roles |
+| POST | `/api/v1/cars/{id}/attachments` | Upload. Form field name `file` |
 | GET | `/api/v1/cars/{id}/attachments/{attachmentId}` | Download |
 | DELETE | `/api/v1/cars/{id}/attachments/{attachmentId}` | Soft delete |
+| GET | `/api/v1/cars/{id}/notifications` | Outbox rows for that CAR |
+| POST | `/api/v1/admin/reminders/run` | Approver only |
 
-C# contracts are in `src/Car.Application/Cars/CarDtos.cs`. The UI does not invent a second shape.
+Swagger UI is at `http://localhost:5252/swagger`. It loads `/openapi/v1.json` and adds `X-Requested-With: CAR` on Try it out. In Development the API does not redirect HTTP to HTTPS, so the Angular proxy can stay on HTTP.
 
-## 11. User interface
+---
 
-Angular talks only to the API. During development the dev server proxies `/api`, `/auth`, `/health`, and `/openapi` to `http://localhost:5252`. The browser keeps the JWT in session storage and sends it as `Authorization: Bearer`.
+## 10. User interface
 
-Pages: sign-in, dashboard, CAR list, new CAR, CAR detail (fields, the next allowed step, attachments, history).
+Angular talks only to the API. `web/proxy.conf.json` proxies `/api`, `/auth`, `/health`, and `/openapi` to `http://localhost:5252`, so the browser calls are same-origin.
 
-Accessibility target is WCAG 2.2 AA for the flows we demo: every input has a label, the keyboard can reach every action, and status is text rather than colour alone. The layout is aimed at the current desktop Edge and Chrome, and at a tablet on the shop floor.
-
-## 12. Testing
-
-Tests are written from the requirement table, not by copying the implementation.
-
-| Suite | What it must catch |
+| Route | Screen |
 |---|---|
-| `CarWorkflow` unit tests | Every allowed happy-path step, owner cannot close, initiator cannot move an open CAR, past due date cannot open, cancel needs an approver and a comment, a closed CAR cannot move |
-| `AttachmentRules` unit tests | Over 25 MB rejected, JPEG accepted, `.exe` renamed to `.pdf` rejected |
-| Endpoint security | Any anonymous `/api/*` route returns 401. `norole@acme.test` returns 403 |
-| Workflow integration | Wrong role, missing field, illegal jump, 409 on a stale row version |
-| Notification tests | Fake sender only. Duplicate dedup key is refused. Payload has no long text. A throwing sender does not roll back the CAR. Redirect mailbox is used when configured |
-| Reminder | `TimeProvider` is moved forward. The test does not wait a day |
+| `/login` | Credentials, email/password form, and one-click person picker |
+| `/dashboard` | Counts by status and severity, overdue |
+| `/cars` | Filterable list. `?new=1` opens the create dialog. `/cars/new` redirects there |
+| `/cars/:id` | Two-column detail: workflow, facts, and the step form on the left; record, files, notifications, comment, and history on the right |
 
-`dotnet test` is run on this machine before the demo. There is no CI pipeline in this hackathon. Tests must not contain ACS or Teams credentials and must not send real mail.
+Below 900px the detail stacks and the stage rail becomes one column. Status is text as well as colour. Inputs have labels.
 
-Current domain suite: **14 tests, all passing.**
+`npm start` serves the UI on **http://localhost:4200**. If that port is already taken, run `npx ng serve --port 4202` and set `Notifications:PublicBaseUrl` to the same origin so email links match the browser. The committed setting is `http://localhost:4202`.
 
-## 13. How to run
+---
 
-Prerequisites already on this machine: .NET SDK (projects target `net10.0`), Node.js, SQL Server 2025, the `dotnet-ef` local tool in `dotnet-tools.json`.
+## 11. Tests
+
+| Suite | Command | Last run in this workspace |
+|---|---|---|
+| Domain | `dotnet test tests/Car.Domain.Tests` | 14 passed |
+| API | `dotnet test tests/Car.Api.Tests` | 18 passed |
+| Angular | `npx ng test --watch=false --browsers=ChromeHeadless` from `web` | 17 passed |
+
+Domain tests cover the happy path, who may not close or open, a past due date, cancel, a closed CAR, the 25 MB boundary, a real JPEG, and an executable renamed to `.pdf`.
+
+API tests cover login, a wrong password, lockout, logout, `/auth/me`, JWT issue, list search, create, a missing CAR, a comment on a closed CAR, and the email body.
+
+Angular tests cover the login page, the list query, the create form, detail comments and reassign, and the bearer-token interceptor.
+
+`dotnet test Car.slnx` rebuilds the API. Stop the running `Car.Api` process first, or the copy into `src/Car.Api/bin` fails because the DLL is locked. There is no CI pipeline in this hackathon.
+
+---
+
+## 12. How to run
+
+Prerequisites: .NET SDK that can build `net10.0`, Node.js, SQL Server, and the `dotnet-ef` local tool in `dotnet-tools.json`.
 
 ```powershell
 cd "D:\HCL Hackathon"
@@ -245,14 +324,13 @@ copy src\Car.Api\appsettings.Local.example.json src\Car.Api\appsettings.Local.js
 dotnet run --project src/Car.Api --launch-profile http
 ```
 
-Edit `appsettings.Local.json` with that machine's SQL Server name, database, and login. The file is not committed. If it is missing, the API uses the localhost Windows-auth connection in `appsettings.json`.
-
-In Development, `Database:ApplyMigrationsOnStartup` is true, so starting the API applies any pending EF migration and then inserts missing demo users. A later startup does not reset users or CARs.
+Edit `appsettings.Local.json` with that machine's server, database, and login. Leave it out to use localhost Windows authentication.
 
 Second terminal:
 
 ```powershell
 cd "D:\HCL Hackathon\web"
+npm install
 npm start
 ```
 
@@ -261,42 +339,40 @@ npm start
 | UI | http://localhost:4200 |
 | API | http://localhost:5252 |
 | Liveness | http://localhost:5252/health |
-| Readiness (database reachable) | http://localhost:5252/health/ready |
+| Readiness | http://localhost:5252/health/ready |
 | OpenAPI | http://localhost:5252/openapi/v1.json |
+| Swagger | http://localhost:5252/swagger |
+| HTTPS profile | https://localhost:7135 |
 
-The `http` profile is what the Angular proxy uses, so sign-in works on localhost without a browser certificate prompt. In Development the API does not redirect that HTTP call to HTTPS, so the browser stays on port 4200. The `https` profile still listens on `https://localhost:7135`. A page on `http://localhost:4200` may call that port; the API allows that origin, including the login preflight.
+CORS policy `local-ui` allows `http://localhost:4200` and `http://127.0.0.1:4200` for a browser that calls the API directly. The dev server proxy does not need CORS.
 
-First startup inserts the eight users. A later startup does not reset them and does not reset CARs.
+A manual migration, if startup migration is off:
 
-Import of the 20 seed rows is repeatable: existing CAR numbers are left as they are, no notification is queued, and one `SeedImport` history row is written per new row.
+```powershell
+dotnet ef database update --project src/Car.Infrastructure --startup-project src/Car.Api
+```
 
-## 14. Decisions
+---
+
+## 13. Decisions
 
 | Topic | Decision | Why |
 |---|---|---|
-| Sign-in | Local email and password | Works today without a Google or Microsoft app registration. Still meets "one sign-in method" and "no Entra" |
-| Database | Local SQL Server `CarDb` | Required stack, already installed. SQLite was the other allowed option |
-| EF Core | 10.0.11 | Matches .NET 10. The latest EF package is 11 and refuses `net10.0` |
-| CAR numbers | SQL sequence from 21 | Safe under two simultaneous creates. Does not collide with the seed file |
-| Files | Private folder under LocalAppData | No Azure Blob account in the room. The store is behind `IAttachmentStore`, so Blob can replace it |
-| Email and Teams | Outbox plus logging senders | The user's save must succeed even when the provider is down. No message is sent to a real person. Slack is not a substitute |
-| UI | Angular 20 | Fixed by the brief. Screens call the API. They do not reimplement the state machine |
-| History | Same transaction, plus a SQL trigger | A CAR change and its audit row cannot commit separately, and the app cannot edit history |
+| Sign-in | Local email and password, JWT bearer | Works without a Google or Microsoft app registration. Meets "one sign-in method" and "no Entra" |
+| Secrets for the demo | Password and signing key in `appsettings.json` | Every teammate can run the API. SQL credentials stay in gitignored `appsettings.Local.json` |
+| Database | SQL Server `CarDb` | Required stack. SQLite was the other allowed option |
+| EF Core | 10.0.11 | Matches .NET 10 |
+| Startup migration | On in Development only | Same idea as a local API that migrates when the developer starts it, and stays quiet otherwise |
+| CAR numbers | SQL sequence from 21 | Safe if two creates happen together. Does not collide with the seed file |
+| Files | Private folder behind `IAttachmentStore` | No Blob account in the room. Blob can replace the store |
+| Email and Teams | Outbox, ACS when configured, otherwise log | The save must succeed when the provider is down. No Slack |
+| UI | Angular 20 | Fixed by the brief. Screens call the API |
+| History | Same transaction, plus a SQL trigger | The CAR and its audit row commit together, and the app cannot edit history |
 
-## 15. How the team works
+---
 
-Five people build on this shared foundation. They do not fork the workflow or the database schema.
+## 14. Out of scope
 
-| Person | Module |
-|---|---|
-| 1 | CAR API: create, update, transition, reassign, list, summary, history, 409 |
-| 2 | Angular dashboard, list, create form, detail, role-based buttons |
-| 3 | Attachment upload, content checks, download, soft delete |
-| 4 | Notification rules, outbox, dispatcher, reminder job, test-mailbox redirect |
-| 5 | CSV seed import and the API, security, file, and notification tests |
+Hosted Azure deployment, CI/CD, Application Insights, Entra ID, supplier portal, NCR/ERP/MES integration, CSV or audit-pack export, full 8D / 5-Why / Fishbone, attachment preview, malware scanning, personal Teams chats, notification preferences, effectiveness checks after closure, and any score that ranks a person. CAR does not rank people.
 
-File ownership and acceptance checks are in `docs/TEAM-SPLIT.md`.
-
-## 16. Out of scope today
-
-Hosted Azure deployment, CI/CD, Entra ID, supplier portal, NCR/ERP/MES integration, full 8D / 5-Why / Fishbone, attachment preview, malware scanning, personal Teams chats, notification preferences, effectiveness checks after closure, and any individual performance score. CAR does not rank people.
+What is intentionally not live until credentials are supplied: delivered email and a real Teams post. The outbox, the HTML body, the redirect, and the ACS sender are in the code. With no ACS endpoint, the dispatcher logs the message and marks it sent so it does not retry forever.

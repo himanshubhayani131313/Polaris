@@ -22,7 +22,16 @@ public sealed record TransitionDecision(bool Allowed, string? Reason)
 
 public static class CarWorkflow
 {
-    public static bool CanView(Actor actor) => actor.HasInitiatorRights;
+    public static bool CanView(Actor actor, Guid? ownerId, Guid? approverId)
+    {
+        if (actor.IsInitiator)
+            return true;
+        if (actor.IsOwner && ownerId == actor.UserId)
+            return true;
+        if (actor.IsApprover && (approverId == actor.UserId || ownerId == actor.UserId))
+            return true;
+        return false;
+    }
 
     public static bool IsFinal(CarStatus status) =>
         status is CarStatus.Closed or CarStatus.Cancelled;

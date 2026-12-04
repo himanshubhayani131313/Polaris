@@ -20,7 +20,7 @@ public sealed class CarNotificationsController(CarDbContext db) : ControllerBase
             User.IsInRole(CarRoles.Initiator),
             User.IsInRole(CarRoles.Owner),
             User.IsInRole(CarRoles.Approver));
-        if (car is null || !CarWorkflow.CanView(actor))
+        if (car is null || !CarWorkflow.CanView(actor, car.OwnerId, car.ApproverId))
             return Problem(title: "CAR not found.", detail: "CAR not found.", statusCode: StatusCodes.Status404NotFound);
 
         var rows = await db.NotificationOutbox.AsNoTracking()

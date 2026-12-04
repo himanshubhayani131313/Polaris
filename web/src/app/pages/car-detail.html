@@ -4,6 +4,8 @@
     <p>This person has no CAR role. The CAR stays closed.</p>
   </section>
 } @else if (car(); as item) {
+  <div class="detail">
+  <div class="detail-main">
   <p class="crumb"><a routerLink="/cars">CARs</a> / {{ item.number }}</p>
   <ol class="rail">
     @for (stage of flow; track stage) {
@@ -151,15 +153,21 @@
       </form>
     }
   </section>
+  </div>
 
+  <aside class="detail-side">
   <section class="panel">
     <h2>Record so far</h2>
+    @if (!item.containmentAction && !item.rootCause && !item.correctiveActionPlan && !item.verificationNotes) {
+      <p>Nothing recorded yet.</p>
+    } @else {
     <dl class="record">
       <div><dt>Containment</dt><dd>{{ item.containmentAction || '—' }}</dd></div>
       <div><dt>Root cause</dt><dd>{{ item.rootCause || '—' }}</dd></div>
       <div><dt>Corrective action</dt><dd>{{ item.correctiveActionPlan || '—' }}</dd></div>
       <div><dt>Verification</dt><dd>{{ item.verificationNotes || '—' }}</dd></div>
     </dl>
+    }
   </section>
 
   <section class="panel">
@@ -191,7 +199,7 @@
   <section class="panel">
     <h2>Notifications</h2>
     @if (!notices().length) {
-      <p>None yet. Opening, rejecting, closing, or cancelling this CAR queues one for each person involved.</p>
+      <p>None yet.</p>
     } @else {
       <ul class="files">
         @for (note of notices(); track note.id) {
@@ -233,6 +241,8 @@
       }
     </ol>
   </section>
+  </aside>
+  </div>
 } @else if (loading()) {
   <p>Loading this CAR.</p>
 } @else {
